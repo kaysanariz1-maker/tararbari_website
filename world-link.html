@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>TararBari 3D world link</title>
+<script>
+// Gives the saved work of this website to the 3D world when that runs on its own on the same computer
+if(parent!==self&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
+  const send=r=>{const to=document.referrer&&new URL(document.referrer);if(to&&to.hostname===location.hostname)parent.postMessage({tararbariRecord:r??null},to.origin)};
+  const open=indexedDB.open('TararBari2:'+location.pathname.replace('world-link.html',''));
+  open.onupgradeneeded=()=>open.transaction.abort();
+  open.onerror=()=>send(null);
+  open.onsuccess=()=>{try{const q=open.result.transaction('site').objectStore('site').get('current');q.onsuccess=()=>send(q.result);q.onerror=()=>send(null)}catch{send(null)}};
+}
+</script>
