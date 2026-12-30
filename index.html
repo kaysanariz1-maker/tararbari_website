@@ -2816,7 +2816,7 @@ async function land(box){
   if(in3D){
    const now=step(),place=now?now.name+now.part:'';if(place!==far){far=place;moved=performance.now()}
    const still=performance.now()-moved,stuck=now?.failed||now?.problems?.length&&still>16000||still>(now&&now.name!=='program'?25000:45000)||late()>90000;
-   if(stuck){leaveWorld('The 3D world could not start on this device, so this is the normal website. (Step: '+(now?now.name+(now.problems?.length?', '+now.problems[0]:''):'page')+')');began=performance.now();continue}
+   if(stuck){leaveWorld('The 3D world could not start on this device, so this is the normal website. (Step: '+(now?now.name+(now.problems?.length?', '+now.problems[0]:'')+'. '+(now.device||''):'page')+')');began=performance.now();continue}
   }
   if(!note&&late()>350){
    note=document.createElement('div');note.className='wait';note.setAttribute('role','status');

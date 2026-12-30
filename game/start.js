@@ -1,7 +1,10 @@
 // The first thing that runs, before the big program. Written so that old phone browsers can read it too.
 // It tells the website in front of the game where the start is and what went wrong, also when the program can not start at all.
 (function () {
-    var step = window.tararbariStep = { name: 'program', part: 0.02, problems: [], failed: false }
+    var step = window.tararbariStep = { name: 'program', part: 0.02, problems: [], failed: false, others: [] }
+    // Which browser this is, for the message when it does not work
+    var agent = navigator.userAgent, found = /(SamsungBrowser|OPR|EdgA?|FBAV|Firefox|FxiOS|CriOS|Chrome|Version)\/(\d+)/.exec(agent)
+    step.device = (found ? found[1] + ' ' + found[2] : 'browser') + ', ' + ((/Android [\d.]+|iPhone OS \d+|iPad/.exec(agent) || /Windows|Mac|Linux/.exec(agent) || [''])[0]) + (/; wv\)|FBAN|FBAV|Instagram/.test(agent) ? ', inside an app' : '')
     function keep(text) {
         if (step.problems.length < 6) step.problems.push(String(text).slice(0, 220))
     }
@@ -14,8 +17,13 @@
             step.failed = true
             return
         }
+        // An error of something else on this phone (an app or an add-on puts its own code into pages): no reason to stop
+        if (event.filename && !/\/game\/(assets\/|start\.js)/.test(event.filename) || !event.filename && /^Script error/.test(event.message || '')) {
+            if (step.others.length < 6) step.others.push(String(event.message).slice(0, 120))
+            return
+        }
         var file = String(event.filename || '').split('/').pop().split('?')[0]
-        keep((event.message || 'error') + (file ? ' [' + file.slice(0, 24) + ':' + event.lineno + ':' + event.colno + ']' : ''))
+        keep((/^(Uncaught )?$/.test(event.message || '') ? 'Uncaught ' + (event.error && (event.error.name + ' ' + event.error.message) || 'error') : event.message) + (file ? ' [' + file.slice(0, 24) + ':' + event.lineno + ':' + event.colno + ']' : ''))
         // The big program could not be read, or stopped before it began
         if ((step.name === 'program' || step.name === 'texts') && /\/game\/assets\//.test(event.filename || '')) step.failed = true
     }, true)
@@ -43,6 +51,10 @@
             try { Object.defineProperty(window, name, { value: memory(), configurable: true }) } catch (again) { keep(name + ' is blocked') }
         }
     })
+
+    // No game controllers in this browser, or not allowed: then there are simply none
+    var pads = navigator.getGamepads
+    try { Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: function () { try { return pads ? pads.call(navigator) || [] : [] } catch (error) { return [] } } }) } catch (error) {}
 
     // Small things that phones from about 2020 do not have yet
     function add(where, name, value) {
