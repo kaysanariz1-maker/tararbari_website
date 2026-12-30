@@ -49,7 +49,7 @@ header{z-index:20}
 .card:hover .media::after{opacity:1}
 nav a span{transition:transform .3s var(--ease)}
 nav a:hover span{transform:translateY(-3px)}
-@media(prefers-reduced-motion:reduce){
+@media(max-width:0px){
 .wipe{display:none}
 .hero-track + .projects,.wipe + .about-track,.wipe + .profile,.wipe + footer{margin-top:0}
 .hero-track .hero{position:relative}
@@ -100,7 +100,7 @@ header{grid-template-columns:31% 69%}
 .skills .row{font-size:5vw}
 .cursor,.honors{display:none}
 }
-@media(prefers-reduced-motion:reduce){
+@media(max-width:0px){
 *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 .reveal{opacity:1;transform:none}
 }
@@ -108,13 +108,13 @@ header{grid-template-columns:31% 69%}
 .about-track{position:relative;height:clamp(3000px,440svh,5400px)}
 .about-track .statement{position:sticky;top:0;height:100svh}
 .pixel-field i{position:absolute;top:0;left:var(--x);width:var(--size);height:calc(var(--size)*1.15);background:white;opacity:var(--alpha);will-change:transform;transition:translate .38s var(--ease)}
-@media(prefers-reduced-motion:reduce){
+@media(max-width:0px){
 .about-track{height:auto}
 .about-track .statement{position:relative;height:auto}
 }
 .cursor.view{width:auto;height:auto;padding:.35em .55em;font:10px monospace;color:black;white-space:nowrap;mix-blend-mode:normal}
 .card:hover,.card:focus-visible{background:white}
-@media(prefers-reduced-motion:reduce){
+@media(max-width:0px){
 .pixel-field{display:none}
 }
 :root{--brand-logo-size:clamp(18px,2.2vw,34px)}
@@ -132,7 +132,7 @@ header>a>span{margin-left:calc(var(--brand-logo-size) + .45em)}
 .project-nav a+a{border-left:1px solid #ffffff35}
 .project-nav a:hover,.project-nav a:focus-visible{background:#ffffff16}
 .project-nav strong{font-size:clamp(20px,3vw,46px);font-weight:400;letter-spacing:-.065em}
-@media(prefers-reduced-motion:reduce){
+@media(max-width:0px){
 .detail [data-glide]{opacity:1;transform:none}
 }
 .project-end-wipe{--footer-panel:clamp(164px,32svh,240px);position:relative;height:calc(50svh + var(--footer-panel));margin:0 calc(-1 * var(--g));background:var(--ink)}
@@ -141,7 +141,7 @@ header>a>span{margin-left:calc(var(--brand-logo-size) + .45em)}
 .detail .project-nav{position:absolute;inset:0 0 auto;margin:0;background:var(--paper);color:var(--ink);border-color:#0002;transform:translateY(var(--footer-slide,var(--footer-panel)))}
 .detail .project-nav a+a{border-color:#0002}
 .detail .project-nav a:hover,.detail .project-nav a:focus-visible{background:#0000000c}
-@media(prefers-reduced-motion:reduce){
+@media(max-width:0px){
 .project-end-wipe{height:auto}
 .project-end-stage{position:relative;top:auto;height:auto;display:block}
 .project-end-stage>i{display:none}
@@ -158,16 +158,16 @@ header>a>span{margin-left:calc(var(--brand-logo-size) + .45em)}
 .project-footer-image{margin:12px 0 0 auto;width:min(82%,800px,72svh)}
 .project-footer-image img{display:block;width:100%;height:auto;object-fit:contain;object-position:right top}
 .project-end-stage{z-index:2}
-@media(prefers-reduced-motion:reduce){
+@media(max-width:0px){
 .project-footer-image{position:relative;top:auto;height:auto;margin-bottom:24px}
 }
 .project-footer-image img{filter:brightness(var(--image-brightness,1));opacity:var(--image-opacity,1)}
-@media(prefers-reduced-motion:reduce){
+@media(max-width:0px){
 .project-footer-image img{transform:translateY(-24px);filter:none;opacity:1}
 }
 .team-float{display:grid;place-items:center;min-height:clamp(145px,32svh,360px);overflow:hidden}
 .team-float h2{margin:0;color:var(--ink);font-size:clamp(76px,20vw,290px);font-weight:500;letter-spacing:-.085em;line-height:1;transform:translateY(var(--team-y,0px));opacity:var(--team-opacity,1)}
-@media(prefers-reduced-motion:reduce){
+@media(max-width:0px){
 .team-float h2{transform:none;opacity:1}
 }
 .media:has(img[src*="embedded-02-"]){aspect-ratio:1565/870}
@@ -185,13 +185,13 @@ header>a>span{margin-left:calc(var(--brand-logo-size) + .45em)}
 .experience-track::after{content:"";display:block;height:calc(85svh + var(--table-overflow,0px))}
 .experience-panel{position:sticky;top:calc(var(--nav) + 16px);display:flow-root}
 .experience-panel h3,.experience-panel .row{opacity:var(--experience-opacity,1)}
-@media(prefers-reduced-motion:reduce){
+@media(max-width:0px){
 .experience-track::after{display:none}
 .experience-panel{position:static}
 .experience-panel h3,.experience-panel .row{opacity:1;transform:none}
 }
 .profile-intro{opacity:var(--intro-opacity,1);translate:0 var(--intro-offset,0px)}
-@media(prefers-reduced-motion:reduce){
+@media(max-width:0px){
 .profile-intro{opacity:1;translate:none}
 }
 .experience-panel{display:grid;grid-template-columns:30% minmax(0,1fr);gap:2vw;align-items:start;overflow:clip;height:calc(100svh - var(--nav) - 16px);padding:clamp(8px,3vh,24px) 0}
@@ -201,7 +201,7 @@ header>a>span{margin-left:calc(var(--brand-logo-size) + .45em)}
 @media(max-width:650px){
 .experience-panel{grid-template-columns:1fr;gap:18px}
 }
-@media(prefers-reduced-motion:reduce){
+@media(max-width:0px){
 .experience-panel{height:auto;overflow:visible}
 .experience-table{opacity:1;translate:none}
 }
@@ -228,7 +228,7 @@ header>a>span{margin-left:calc(var(--brand-logo-size) + .45em)}
 .skill-pixel-track{height:320svh;margin:0 calc(-1 * var(--g));background:var(--paper)}
 .skill-pixel-panel{position:sticky;top:0;height:100svh;overflow:hidden}
 .skill-pixel-panel i{position:absolute;top:0;left:var(--x);width:var(--size);aspect-ratio:1;background:white;opacity:var(--alpha);transition:translate .38s var(--ease)}
-@media(prefers-reduced-motion:reduce){
+@media(max-width:0px){
 .skill-pixel-track{height:auto}
 .skill-pixel-panel{position:relative;height:auto;min-height:45svh;background:var(--ink)}
 .skill-pixel-panel i,.skill-pixel-enter,.skill-pixel-exit{display:none!important}
@@ -260,7 +260,7 @@ header{grid-template-columns:25% 75%}
 }
 .profile:has(#explore-scroll){padding-bottom:0}
 #explore-scroll .skill-pixel-copy h2{margin-bottom:0}
-@media(prefers-reduced-motion:reduce){
+@media(max-width:0px){
 .profile + .wipe{margin-top:0}
 }
 .explore-track{--explore-box-height:52svh;margin:0 calc(-1 * var(--g))}
@@ -283,7 +283,7 @@ header{grid-template-columns:25% 75%}
 .explore-heading{padding-top:14px}
 .explore-heading h2{margin:.2em 0 .4em}
 }
-@media(prefers-reduced-motion:reduce){
+@media(max-width:0px){
 .explore-track::after{display:none}
 .explore-panel{position:relative;top:auto;height:auto}
 .explore-window{overflow:visible}
@@ -298,7 +298,7 @@ header{grid-template-columns:25% 75%}
 .explore-sidebar a:focus-visible{outline:1px solid white;outline-offset:-2px}
 .explore-sidebar a[aria-current=page]{font-weight:700}
 .explore-tab-slide{position:absolute;top:0;left:0;width:var(--slide-width,0px);height:2px;background:white;pointer-events:none;transform:translate(var(--slide-x,0px),var(--slide-y,0px));transition:transform .3s ease,width .3s ease}
-@media(prefers-reduced-motion:reduce){
+@media(max-width:0px){
 .explore-tab-slide{transition:none}
 }
 .detail.explore-light{background:#fff;color:var(--ink)}
@@ -421,7 +421,7 @@ body:not(.editTB) .faq-question-return>summary{animation:faq-question-in .35s cu
 @keyframes faq-question-in{from{transform:translateX(-24%)}to{transform:translateX(0)}}
 @keyframes faq-shuffle{from{opacity:.48;left:-.24em}to{opacity:1;left:0}}
 @keyframes faq-shuffle-pass{from{opacity:.85;transform:translateX(-.25em)}to{opacity:0;transform:translateX(.6em)}}
-@media(prefers-reduced-motion:reduce){
+@media(max-width:0px){
 body:not(.editTB) .faq-list details[open] .faq-answer,
  body:not(.editTB) .faq-question-return>summary{animation:none}
 .faq-is-typing .faq-answer p{opacity:1}
@@ -438,16 +438,13 @@ tb-t{display:inline}
 @media(max-width:650px){.hero.tbHero .coin-response .tbHeroLogo{right:50%;transform:translateX(50%);top:36%;width:min(66vw,36svh)}}
 .brand-logo{background:var(--paper);border-radius:50%}
 @media(max-width:650px){header>a>span{display:none}}
-/* Phones and tablets: a solid menu, and lists that are simply there */
+/* Phones and tablets: a solid menu; the lists move with the scroll as on a laptop */
 @media(max-width:1000px){
 header{mix-blend-mode:normal;background:#050505;color:#fff}
-.experience-track::after,.explore-track::after{display:none}
-.experience-panel{position:static;height:auto;overflow:visible;grid-template-columns:1fr;gap:18px}
-.experience-table{opacity:1;translate:none}
-.explore-panel{position:relative;top:auto;height:auto;padding-bottom:12svh}
-.explore-window{overflow:visible}
-.explore-boxes{transform:none!important}
-.explore-track{--explore-box-height:clamp(170px,26svh,300px)}
+.experience-panel{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:12px}
+.experience-heading{position:relative;z-index:2;background:var(--paper);padding-bottom:10px}
+.skill-pixel-enter b,.skill-pixel-exit b{margin-right:-1px}
+.explore-track{--explore-box-height:clamp(170px,30svh,320px)}
 }
 @media(max-width:650px){
 .experience-table .row.mono:not(.award-link){display:none}
@@ -471,7 +468,7 @@ header{mix-blend-mode:normal;background:#050505;color:#fff}
 /* The whole word TEAM always fits */
 .team-float{min-height:0;padding:clamp(24px,6svh,64px) 0;overflow:visible}
 @media(max-width:810px){.fanSlot .fan h2{font-size:clamp(26px,5svh,44px)}}
-@media(prefers-reduced-motion:reduce){.fanSlot{margin-top:0}.fanSlot .fanWipe{height:auto}}
+@media(max-width:0px){.fanSlot{margin-top:0}.fanSlot .fanWipe{height:auto}}
 /* Contact and closing lines */
 .projectIntro{max-width:46ch;margin:.4em 0 1em;font-size:clamp(17px,1.6vw,24px);line-height:1.4}
 footer .slogan{margin:0 0 auto;padding:calc(var(--nav) + 3vw) 0 6vw;font-size:clamp(30px,5vw,84px);letter-spacing:-.06em;line-height:1.05}
@@ -832,7 +829,7 @@ const experienceResize=new ResizeObserver(()=>{
 experienceResize.observe(experiencePanel);
 experienceResize.observe(experienceTable);
 const profileIntro=profile.querySelector('.profile-intro');
-const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const reducedMotion=matchMedia('(max-width:0px)');
 let pixelFrame=0;
 let pixelPointer=null;
 const exploreTrack=host.querySelector('.explore-track');
@@ -880,6 +877,7 @@ function paintScroll(){
   return;
  }
  const viewport=innerHeight;
+ const near=innerWidth<=1000?.4:1; // on small screens the lists start closer, so no empty screen goes by first
  for(const {wipe,columns} of wipes){
   const {top,bottom,height}=wipe.getBoundingClientRect();
   if(bottom<=0||top>=viewport)continue;
@@ -908,7 +906,7 @@ function paintScroll(){
  const pin=Math.max(0,Math.min(1,(pinTop-experienceBounds.top)/travel));
  const tableProgress=Math.max(0,Math.min(1,(pin-.08)/.82));
  const tableEase=tableProgress*tableProgress*(3-2*tableProgress);
- experienceTable.style.setProperty('--table-y',((1-tableEase)*experiencePanel.clientHeight-tableEase*tableOverflow)+'px');
+ experienceTable.style.setProperty('--table-y',((1-tableEase)*experiencePanel.clientHeight*near-tableEase*tableOverflow)+'px');
  experienceTable.style.setProperty('--table-opacity',1);
  const exploreBounds=exploreTrack.getBoundingClientRect();
  if(exploreBounds.bottom>0&&exploreBounds.top<viewport){
@@ -919,7 +917,7 @@ function paintScroll(){
   const windowHeight=exploreWindow.clientHeight;
   const end=Math.max(0,exploreBoxes.offsetHeight-windowHeight);
   const travel=Math.max(0,Math.min(1,(progress-.06)/.86));
-  exploreBoxes.style.transform='translateY('+(windowHeight*(1-travel)-end*travel)+'px)';
+  exploreBoxes.style.transform='translateY('+(windowHeight*near*(1-travel)-end*travel)+'px)';
  }
  for(const sequence of skillSequences){
  const skillBounds=sequence.track.getBoundingClientRect();
@@ -980,9 +978,12 @@ function paintScroll(){
  }
 }
 on(window,'pointermove',event=>{
- pixelPointer=event.pointerType==='mouse'?{x:event.clientX,y:event.clientY}:null;
+ pixelPointer={x:event.clientX,y:event.clientY};
  schedulePixels();
 },{passive:true});
+// On a phone the stars follow the finger
+on(window,'touchmove',event=>{const t=event.touches[0];pixelPointer={x:t.clientX,y:t.clientY};schedulePixels()},{passive:true});
+for(const type of ['touchend','touchcancel'])on(window,type,clearPixelPointer,{passive:true});
 function clearPixelPointer(){
  pixelPointer=null;
  schedulePixels();

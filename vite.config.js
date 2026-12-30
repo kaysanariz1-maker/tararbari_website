@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const skip = new Set(JSON.parse(await readFile(join(here, 'build-skip.json'), 'utf8')).files)
-const parts = ['assets', 'game', 'package.json', 'vite.config.js', 'build-skip.json', 'vercel.json']
+const parts = ['assets', 'game', 'look.json', 'package.json', 'vite.config.js', 'build-skip.json', 'vercel.json']
 const slash = (path) => relative(here, path).split(sep).join('/')
 
 async function list(folder, base = folder) {

@@ -117,7 +117,7 @@
       gl.enable(gl.DEPTH_TEST);
       const tilt = gl.getUniformLocation(program, 'tilt');
       const aspect = gl.getUniformLocation(program, 'aspect');
-      const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+      const reduce = matchMedia('(max-width:0px)');
       let pitch = .10, yaw = -.24, goalPitch = pitch, goalYaw = yaw, frame = 0;
       function draw() {
         frame = 0;
@@ -139,22 +139,32 @@
       }
       function animate() { if (!frame) frame = requestAnimationFrame(draw); }
       function move(event) {
-        if (reduce.matches || event.pointerType === 'touch') return;
+        if (reduce.matches) return;
         const box = hero.getBoundingClientRect();
-        goalYaw = ((event.clientX - box.left) / box.width - .5) * 1.18;
-        goalPitch = (.5 - (event.clientY - box.top) / box.height) * .65;
+        const inside = v => Math.max(-.6, Math.min(.6, v));
+        goalYaw = inside((event.clientX - box.left) / box.width - .5) * 1.18;
+        goalPitch = inside(.5 - (event.clientY - box.top) / box.height) * .65;
         animate();
+      }
+      // On phones the logo follows the finger, also while the page scrolls
+      function finger(event) {
+        const box = canvas.getBoundingClientRect();
+        if (box.bottom > 0 && box.top < innerHeight) move(event.touches[0]);
       }
       function reset() { goalPitch = .10; goalYaw = -.24; animate(); }
       const observer = new ResizeObserver(animate);
       observer.observe(canvas);
       hero.addEventListener('pointermove', move);
       hero.addEventListener('pointerleave', reset);
+      addEventListener('touchmove', finger, {passive: true});
+      addEventListener('touchend', reset, {passive: true});
       release = () => {
         cancelAnimationFrame(frame);
         observer.disconnect();
         hero.removeEventListener('pointermove', move);
         hero.removeEventListener('pointerleave', reset);
+        removeEventListener('touchmove', finger);
+        removeEventListener('touchend', reset);
         gl.deleteBuffer(vertex); gl.deleteBuffer(index);
         gl.deleteTexture(art); gl.deleteProgram(program);
       };
