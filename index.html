@@ -979,6 +979,8 @@ body.editTB .fanCanvas>[data-site-control]{position:absolute;left:50%;top:492px;
 .adminCard .templatePick button:hover,.adminCard .templatePick button:focus-visible{background:#fff;color:#0b0b0d;box-shadow:0 0 0 4px var(--ember)}
 .adminCard .templatePick button[aria-pressed="true"]{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
 .templatePick img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:top;border-radius:9px;background:#0b0b0d}
+/* The second choice that belongs to the 3D world */
+.normalPick{display:grid;gap:14px;padding:20px;border:3px solid var(--red);border-radius:20px;outline:0;scroll-margin:90px}
 .templatePick span{font:700 20px/1.2 Inter,Arial,sans-serif}
 .templatePick small{font:500 15px/1.2 Inter,Arial,sans-serif;letter-spacing:0;text-transform:none}
 .templatePick [aria-pressed="true"] small{color:var(--red)}
@@ -2627,13 +2629,19 @@ function GameContact(){
   el('button',{type:'submit'},'Save contacts'),el('p',{className:'adminSaved',role:'status'},note));
 }
 function AdminProfile(){
- const [admin,setAdmin]=G.useState(()=>active),[,redraw]=G.useState(0);
+ const [admin,setAdmin]=G.useState(()=>active),[,redraw]=G.useState(0),[asking,setAsking]=G.useState(false),pair=G.useRef(null);
+ G.useEffect(()=>{if(asking)setTimeout(()=>{const n=pair.current;if(!n)return;const y=scrollY+n.getBoundingClientRect().top-90;$l.scrollTo?.(y,{immediate:true,force:true});scrollTo({top:y,behavior:'instant'});n.focus({preventScroll:true})},60)},[asking]);
  G.useEffect(()=>{const sync=()=>{setAdmin(active);redraw(n=>n+1)};sync();addEventListener('tb-admin',sync);setTimeout(routeDesk);return()=>{removeEventListener('tb-admin',sync);setTimeout(routeDesk)}},[]);
  if(!admin)return el(AdminLogin,{});
  return el('section',{className:'tbPage adminPage'},el('div',{className:'adminCard'},el('h1',null,'Admin Profile'),el('p',null,'Signed in as '+(signedIn()||'admin')),
   el('h2',null,'Website template'),el('p',null,'Click a picture to change the whole website.'),
-  el('div',{className:'templatePick'},...templates.map(([id,name])=>el('button',{key:id,type:'button','aria-pressed':(world?'world':skin)===id,onClick:()=>setSkin(id)},
+  el('div',{className:'templatePick'},...templates.map(([id,name])=>el('button',{key:id,type:'button','aria-pressed':(world?'world':skin)===id,onClick:()=>{if(id==='world'){setAsking(false);setTimeout(()=>setAsking(true))}else{setAsking(false);setSkin(id)}}},
    el('img',{src:'assets/first-template/preview-'+id+'.jpg',alt:''}),el('span',null,name),el('small',null,(world?'world':skin)===id?'In use now':'Use this template')))),
+  (world||asking)&&el('section',{className:'normalPick',ref:pair,tabIndex:-1,'aria-label':'Normal website for the 3D world'},el('h2',null,world?'Normal website for the 3D world':'One more step: pick the normal website'),
+   el('p',null,'People see this website when the 3D world cannot open on their device, or when they choose to browse the normal website.'),
+   !world&&el('p',null,'The 3D world starts for everybody after you pick one.'),
+   el('div',{className:'templatePick'},...templates.filter(([id])=>id!=='world').map(([id,name])=>el('button',{key:id,type:'button','aria-pressed':world&&skin===id,onClick:()=>{setAsking(false);useWorldWith(id)}},
+    el('img',{src:'assets/first-template/preview-'+id+'.jpg',alt:''}),el('span',null,name),el('small',null,world&&skin===id?'Goes with the 3D world':'Use this one'))))),
   el(ExtraProjects,{}),
   el(ForEveryone,{}),
   el('div',{className:'forVisitors'},el('h2',null,'For visitors'),
@@ -2771,14 +2779,19 @@ function landSpot(){
 }
 async function land(box){
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
- let note=null,began=performance.now();
+ let note=null,began=performance.now(),moved=began,far='';
  const late=()=>performance.now()-began;
  const step=()=>{try{return worldFrame.contentWindow.tararbariStep}catch{return null}};
  while(box.isConnected&&(!landReady()||!worldShows()&&!landSpot()&&late()<1200)){
   const in3D=worldShows();
   if(!in3D&&late()>6000)break;
   // It can not be opened on this device: the normal website, never a black screen
-  if(in3D&&late()>90000){leaveWorld('The 3D world could not start on this device. This is the normal website.');began=performance.now();continue}
+  // It said so itself, or it does not get any further: then nobody has to wait for nothing
+  if(in3D){
+   const now=step(),place=now?now.name+now.part:'';if(place!==far){far=place;moved=performance.now()}
+   const still=performance.now()-moved,stuck=now?.failed||now?.problems?.length&&still>8000||still>(now&&now.name!=='program'?25000:45000)||late()>90000;
+   if(stuck){leaveWorld('The 3D world could not start on this device, so this is the normal website. (Step: '+(now?now.name+(now.problems?.length?', '+now.problems[0]:''):'page')+')');began=performance.now();continue}
+  }
   if(!note&&late()>350){
    note=document.createElement('div');note.className='wait';note.setAttribute('role','status');
    note.innerHTML='<span class="disc"><img alt=""></span><b></b><i><u></u></i><small></small>';note.querySelector('img').src=tararbariLogo;box.append(note);
@@ -2786,9 +2799,9 @@ async function land(box){
   if(note){
    const now=step(),part=in3D?Math.max(.06,now?.part||0):Math.min(.95,late()/2500);
    note.children[1].textContent=in3D?'Building the 3D world \u00b7 '+Math.round(part*100)+' %':'Opening the website';note.querySelector('u').style.width=part*100+'%';
-   if(in3D&&late()>18000&&!note.querySelector('button')){const out=document.createElement('button');out.type='button';out.textContent='Open the normal website';out.onclick=()=>{leaveWorld('');began=performance.now()};note.append(out)}
+   if(in3D&&late()>8000&&!note.querySelector('button')){const out=document.createElement('button');out.type='button';out.textContent='Open the normal website';out.onclick=()=>{leaveWorld('');began=performance.now()};note.append(out)}
    // Something to send to us when it does not work
-   note.querySelector('small').textContent=in3D&&late()>12000&&now?'Step: '+now.name+(now.problems?.length?' \u00b7 '+now.problems[0]:''):'';
+   note.querySelector('small').textContent=in3D&&late()>5000?'Step: '+(now?now.name+(now.problems?.length?' \u00b7 '+now.problems[0]:''):'page'):'';
   }
   await wait(80);
  }
@@ -2957,6 +2970,12 @@ for(const type of ['keydown','keyup'])addEventListener(type,e=>{
  if(/^(Arrow|Space|Page)/.test(e.code))e.preventDefault();
  if(type==='keyup')worldFrame.contentWindow?.focus();
 });
+// The 3D world together with the normal website that people get when it cannot open
+function useWorldWith(name){
+ if(world&&skin===name)return;
+ const y=scrollY;world=true;worldPaused=false;skin=name;more=false;keepSkin('world:'+name);
+ render();routeDesk();syncWorld();dispatchEvent(new Event('tb-admin'));requestAnimationFrame(()=>requestAnimationFrame(()=>scrollTo({top:y,behavior:'instant'})));
+}
 function setSkin(name){
  if(name==='world'){
   if(world)return;
