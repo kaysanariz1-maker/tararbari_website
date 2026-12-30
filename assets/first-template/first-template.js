@@ -277,6 +277,10 @@ header{grid-template-columns:25% 75%}
 .explore-box:nth-child(3){grid-row:3}
 .explore-box:nth-child(4){grid-row:4}
 .explore-box:nth-child(5){grid-row:5}
+.exPics{position:absolute;inset:0;overflow:hidden;background:#0d0d0f}
+.exPics>*{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none;object-fit:cover;opacity:0;scale:1.12;transition:opacity .9s,scale 3.6s ease-out}.exPics>.on{opacity:1;scale:1}
+.exPics::after{content:'';position:absolute;inset:0;background:linear-gradient(#0004,#0000 35%,#000c)}
+.explore-box{position:relative;overflow:hidden}.explore-box:has(.exPics){color:#fff}.explore-box>:is(.mono,h3){position:relative;z-index:1}.explore-box:has(.exPics) :is(.mono,h3){text-shadow:0 1px 8px #000b}.explore-box .exPics{transition:scale .6s}.explore-box:hover .exPics{scale:1.04}
 .explore-box h3{font-size:clamp(16px,2vw,32px);margin:0}
 @media(max-width:650px){
 .explore-panel{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
@@ -527,7 +531,7 @@ const home = String.raw`<img class="brand-logo" src="{{logo}}" alt=""><header><a
 <div class="cursor" hidden></div><a class="scroll" href="#projects">{ SCROLL } ↓</a>
 <main id="home">
 <div class="hero-track"><section class="hero tbHero">
-<div class="meta"><span>Product &amp; Visual Designer</span><span>Functionality<em>&amp;Aesthetics</em></span></div>
+<div class="meta"><span>Student Robotics Team</span><span>Mars Rovers <em>&amp; Robots</em></span></div>
 <div class="hero-team"><span>TEAM</span><strong>Tararbari</strong></div><div class="coin-response"><div class="tbHeroLogo" role="img" aria-label="Team TararBari 3D rover emblem"><img src="{{logo}}" alt=""><canvas aria-hidden="true"></canvas></div></div>
 <h1><span><b>A <em>robotics team</em></b></span><span><b>of young talented sparks of <em>Bangladesh.</em></b></span></h1>
 <div class="honors"><b>W.</b><small>Honors</small></div>
@@ -537,7 +541,7 @@ const home = String.raw`<img class="brand-logo" src="{{logo}}" alt=""><header><a
 <div class="wipe reverse" aria-hidden="true"></div>
 <section class="about-track" id="about"><div class="statement"><span class="mono reveal">{ ABOUT }</span><h2 class="reveal">TEAM competitions and <em>achievements</em></h2><p class="reveal">Have a look at what we have brought back to Bangladesh</p></div></section>
 <div class="wipe" aria-hidden="true"></div>
-<section class="profile light"><span class="mono">{ PROFILE }</span><h2 class="profile-intro">Creating digital experiences that connect brands with their audiences.</h2><div class="experience-track" id="awards"><div class="experience-panel"><div class="experience-heading" data-add="Awards"><span class="mono">{ ABOUT }</span><h3>Awards and Competitions</h3></div><div class="experience-table"><div class="row mono"><span aria-hidden="true"></span><span>RANK</span><span>COMPETITIONS</span><span>AWARD</span><span>YEAR</span></div>
+<section class="profile light"><span class="mono">{ PROFILE }</span><h2 class="profile-intro">From a single LED to Mars rovers that win medals for Bangladesh.</h2><div class="experience-track" id="awards"><div class="experience-panel"><div class="experience-heading" data-add="Awards"><span class="mono">{ ABOUT }</span><h3>Awards and Competitions</h3></div><div class="experience-table"><div class="row mono"><span aria-hidden="true"></span><span>RANK</span><span>COMPETITIONS</span><span>AWARD</span><span>YEAR</span></div>
 </div></div></div><section class="skill-pixel-track" id="project-scroll" aria-labelledby="project-pixel-title"><div class="skill-pixel-panel"><div class="skill-pixel-enter" aria-hidden="true"></div><div class="skill-pixel-copy"><span class="mono">{ PROJECTS }</span><h2 id="project-pixel-title">Project</h2><p>From a LED to a working prototype, have a look at what we build</p></div><div class="skill-pixel-exit" aria-hidden="true"></div></div></section><section class="projects project-gallery" id="robotics-projects" aria-label="Robotics projects"><div class="label" data-add="Projects">Projects</div></section><section class="skill-pixel-track" id="explore-scroll" aria-labelledby="explore-pixel-title"><div class="skill-pixel-panel"><div class="skill-pixel-enter" aria-hidden="true"></div><div class="skill-pixel-copy"><span class="mono">{ EXPLORE }</span><h2 id="explore-pixel-title">Explore More</h2></div><div class="skill-pixel-exit" aria-hidden="true"></div></div></section><section class="explore-track" id="explore" aria-labelledby="explore-title"><div class="explore-panel"><div class="explore-heading"><span class="mono">{ EXPLORE }</span><h2 id="explore-title">Explore More</h2></div><div class="explore-window"><div class="explore-boxes"><a class="explore-box" href="#explore-item/team-activities"><span class="mono">01</span><h3>Team Activities</h3></a><a class="explore-box" href="#explore-item/news"><span class="mono">02</span><h3>News</h3></a><a class="explore-box" href="#explore-item/sponsors"><span class="mono">03</span><h3>Sponsors</h3></a><a class="explore-box" href="#explore-item/faq"><span class="mono">04</span><h3>FAQ</h3></a></div></div></div></section></section>
 <div class="wipe reverse" aria-hidden="true"></div><footer id="contact"><div data-slot="contact"></div><p class="slogan">Let’s build a brighter Bangladesh!</p><div class="closing"><a class="mono" href="#home">{ BACK TO TOP }</a><span class="mono">Made in Bangladesh</span></div></footer></main>
 <article class="detail" hidden></article>`;
@@ -835,6 +839,7 @@ let pixelPointer=null;
 const exploreTrack=host.querySelector('.explore-track');
 const exploreWindow=exploreTrack.querySelector('.explore-window');
 const exploreBoxes=exploreTrack.querySelector('.explore-boxes');
+ for(const [name,kind] of [['team-activities','activities'],['news','news'],['faq','faq']]){const face=ctx.explore?.(kind);if(face)exploreBoxes.querySelector(`[href$="/${name}"]`)?.prepend(face)}
 function paintScroll(){
  pixelFrame=0;
  if(reducedMotion.matches)return;

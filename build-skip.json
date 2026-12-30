@@ -387,6 +387,9 @@
   "game/ui/flags/yt.png",
   "game/ui/flags/za.png",
   "game/ui/flags/zm.png",
-  "game/ui/flags/zw.png"
+  "game/ui/flags/zw.png",
+  "assets/example/nasa-rover.stl",
+  "assets/example/rover-example.js",
+  "assets/example/rover-video.mp4"
  ]
 }
