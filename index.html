@@ -1000,7 +1000,7 @@ body.editTB :is(span[data-field],span[data-item],strong,time):hover{outline:2px 
 body.editTB :is([data-field],.tbStory p):empty:not([contenteditable])::before{content:'Click to add text';opacity:.6}
 body.editTB [contenteditable]{min-width:1em;min-height:1em}
 .tbFeature{position:relative}.tbFeature img{max-width:100%}
-</style><script src="assets/lander-logo.js"></script><script src="assets/first-template/first-template.js"></script><style>
+</style><script src="assets/lander-logo.js"></script><script src="assets/first-template/first-template.js?v=2"></script><style>
 .hero.tbHero{display:flex!important;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:calc(var(--nav-h) + 1svh) 6vw 6svh;position:relative;overflow:hidden;--horizon:82% 53% at 108% 129%;--rim:85% 55% at 108% 129%}
 .hero.tbHero .tbHeroLogo{order:-1;width:min(38svh,31vw);max-height:none;flex:none;align-self:start;margin:-1svh 0 0 1vw}
 .hero.tbHero h1{align-self:start;font-size:min(14.5svh,10vw);text-align:left}
@@ -2596,7 +2596,7 @@ let skin='atlas';
 // home: the template the admin chose ('world:atlas' is the 3D world). mode: normal, kids or all.
 // A visitor's own choice is only remembered in their tab and never changes what the admin chose.
 // The opening video, one for each look, made for wide and for tall screens. splashOn=false: no opening.
-const splashOn=true,splashVideos={studio:['assets/intro/studio-wide.mp4','assets/intro/studio-tall.mp4'],atlas:['assets/intro/atlas-wide.mp4','assets/intro/atlas-tall.mp4'],classic:['assets/intro/classic-wide.mp4','assets/intro/classic-tall.mp4'],world:['assets/intro/world-wide.mp4','assets/intro/world-tall.mp4']};
+const splashOn=true,splashVideos={studio:['assets/intro/studio-wide.mp4?v=2','assets/intro/studio-tall.mp4?v=2'],atlas:['assets/intro/atlas-wide.mp4?v=2','assets/intro/atlas-tall.mp4?v=2'],classic:['assets/intro/classic-wide.mp4?v=2','assets/intro/classic-tall.mp4?v=2'],world:['assets/intro/world-wide.mp4?v=2','assets/intro/world-tall.mp4?v=2']};
 let mode='normal',home='atlas',visiting=false,styles=null;
 // The choice for everybody is kept online (api/look.js), so every phone and computer shows the same template.
 // look.json is used while nothing is saved there. The admin's own computer (localhost) asks the live website.
