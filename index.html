@@ -2117,7 +2117,7 @@ function ExploreMore({entering}){
  if(w.closest('[data-off]')){last=0;id=requestAnimationFrame(draw);return}
  if(lite&&last&&t-last<30){id=requestAnimationFrame(draw);return}
  const ms=last?Math.min(50,t-last):0,still=matchMedia('(max-width:0px)').matches||w.closest('[inert]');
- speed=still?0:easeSpeed(speed,w.matches(':hover')||w.querySelector(':focus-visible')?0:1,ms);angle+=speed*ms*.009;
+ speed=still?0:easeSpeed(speed,(matchMedia('(hover:hover)').matches&&w.matches(':hover'))||w.querySelector(':focus-visible')?0:1,ms);angle+=speed*ms*.009;
  last=t;rim.setAttribute('transform','rotate('+angle+' 50 50)');
  const size=w.clientWidth,seats=links.filter(a=>edit||!a.hasAttribute('data-tb-gone'));seats.forEach((a,i)=>{let r=(angle+i*360/seats.length-90)*Math.PI/180;a.style.translate=(size*.49*Math.cos(r)).toFixed(1)+'px '+(size*.49*Math.sin(r)).toFixed(1)+'px'});
  id=requestAnimationFrame(draw)}
