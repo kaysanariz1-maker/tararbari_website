@@ -3,7 +3,7 @@
 (function () {
     var step = window.tararbariStep = { name: 'program', part: 0.02, problems: [], failed: false }
     function keep(text) {
-        if (step.problems.length < 6) step.problems.push(String(text).slice(0, 160))
+        if (step.problems.length < 6) step.problems.push(String(text).slice(0, 220))
     }
     window.addEventListener('error', function (event) {
         var target = event.target
@@ -14,12 +14,34 @@
             step.failed = true
             return
         }
-        keep(event.message || 'error')
-        // The big program could not even be read
-        if (step.name === 'program') step.failed = true
+        var file = String(event.filename || '').split('/').pop().split('?')[0]
+        keep((event.message || 'error') + (file ? ' [' + file.slice(0, 24) + ':' + event.lineno + ':' + event.colno + ']' : ''))
+        // The big program could not be read, or stopped before it began
+        if ((step.name === 'program' || step.name === 'texts') && /\/game\/assets\//.test(event.filename || '')) step.failed = true
     }, true)
     window.addEventListener('unhandledrejection', function (event) {
         keep(event.reason && event.reason.message || event.reason)
+    })
+
+    // Some phones block the storage of the browser. Then the game remembers things only while it is open
+    function memory() {
+        var kept = {}
+        return {
+            getItem: function (key) { return Object.prototype.hasOwnProperty.call(kept, key) ? kept[key] : null },
+            setItem: function (key, value) { kept[key] = String(value) },
+            removeItem: function (key) { delete kept[key] },
+            clear: function () { kept = {} },
+            key: function (i) { return Object.keys(kept)[i] || null },
+            get length() { return Object.keys(kept).length }
+        }
+    }
+    ;['localStorage', 'sessionStorage'].forEach(function (name) {
+        try {
+            window[name].setItem('tararbari-test', '1')
+            window[name].removeItem('tararbari-test')
+        } catch (error) {
+            try { Object.defineProperty(window, name, { value: memory(), configurable: true }) } catch (again) { keep(name + ' is blocked') }
+        }
     })
 
     // Small things that phones from about 2020 do not have yet
@@ -36,6 +58,30 @@
     add(String.prototype, 'replaceAll', function (from, to) {
         return from instanceof RegExp ? this.replace(from, to) : this.split(from).join(typeof to === 'function' ? to(from) : to)
     })
+
+    // Only used to tidy up memory: without them everything stays until the page closes
+    if (!window.WeakRef) window.WeakRef = function (thing) { this.deref = function () { return thing } }
+    if (!window.FinalizationRegistry) window.FinalizationRegistry = function () { this.register = this.unregister = function () {} }
+    function replaceChildren() {
+        while (this.lastChild) this.removeChild(this.lastChild)
+        this.append.apply(this, arguments)
+    }
+    add(Element.prototype, 'replaceChildren', replaceChildren)
+    add(DocumentFragment.prototype, 'replaceChildren', replaceChildren)
+    // Boxes with round corners, for the texts on the boards
+    function roundRect(x, y, w, h, radii) {
+        var r = [].concat(radii === undefined ? 0 : radii).map(Number), most = Math.min(Math.abs(w), Math.abs(h)) / 2
+        r = (r.length === 1 ? [r[0], r[0], r[0], r[0]] : r.length === 2 ? [r[0], r[1], r[0], r[1]] : r.length === 3 ? [r[0], r[1], r[2], r[1]] : r)
+            .map(function (one) { return Math.max(0, Math.min(one || 0, most)) })
+        this.moveTo(x + r[0], y)
+        this.arcTo(x + w, y, x + w, y + h, r[1])
+        this.arcTo(x + w, y + h, x, y + h, r[2])
+        this.arcTo(x, y + h, x, y, r[3])
+        this.arcTo(x, y, x + w, y, r[0])
+        this.closePath()
+    }
+    add(CanvasRenderingContext2D.prototype, 'roundRect', roundRect)
+    if (window.Path2D) add(Path2D.prototype, 'roundRect', roundRect)
 
     // The letters come when they come: nothing waits for them. As a sheet for printing they do not hold up other files.
     // No answer after a moment: stop asking, and try again when the game runs

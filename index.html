@@ -2789,7 +2789,7 @@ async function land(box){
   // It said so itself, or it does not get any further: then nobody has to wait for nothing
   if(in3D){
    const now=step(),place=now?now.name+now.part:'';if(place!==far){far=place;moved=performance.now()}
-   const still=performance.now()-moved,stuck=now?.failed||now?.problems?.length&&still>8000||still>(now&&now.name!=='program'?25000:45000)||late()>90000;
+   const still=performance.now()-moved,stuck=now?.failed||now?.problems?.length&&still>16000||still>(now&&now.name!=='program'?25000:45000)||late()>90000;
    if(stuck){leaveWorld('The 3D world could not start on this device, so this is the normal website. (Step: '+(now?now.name+(now.problems?.length?', '+now.problems[0]:''):'page')+')');began=performance.now();continue}
   }
   if(!note&&late()>350){
@@ -2900,7 +2900,7 @@ html:has(#tbStyles){overflow:hidden!important}
 .adminCard .adminGame .adminSaved{font-size:16px;font-weight:600}.adminCard .adminGame .adminSaved:empty{display:none}
 @media(max-width:700px){.adminCard .adminGame fieldset{grid-template-columns:minmax(0,1fr)}}`})));
 let world=false,worldFrame=null,worldBar=null,worldPaused=false,worldRecord='',siteAway=false;
-window.tararbariRecord=()=>structuredClone(shot());
+window.tararbariRecord=()=>window.structuredClone?structuredClone(shot()):shot();
 // The game calls this on devices that are too slow for 3D. A reload brings the 3D world back.
 window.tararbariLeaveWorld=()=>leaveWorld('This device is too slow for the 3D world. This is the normal website.');
 function leaveWorld(text){worldPaused=true;worldTry('');syncWorld();toTop();if(text)notice(text)}
