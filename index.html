@@ -2668,13 +2668,14 @@ let mode='normal',home='atlas',visiting=false,styles=null;
 const atHome=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),lookApi=(atHome?'https://tararbari.vercel.app/':'')+'api/look';
 const readLook=(url)=>fetch(url,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(x=>x?.template?x:null).catch(()=>null);
 const lastLook=()=>{try{return JSON.parse(localStorage.getItem('tb-look'))}catch{return null}},keepLook=x=>{try{if(x)localStorage.setItem('tb-look',JSON.stringify(x))}catch{}return x};
-const online=readLook(lookApi).then(async x=>keepLook(x||await readLook('look.json')));
+// No answer: what this phone saw last is a better guess than look.json
+const online=readLook(lookApi).then(async x=>x?keepLook(x):lastLook()||await readLook('look.json'));
 const SAVED=/(?:https?:\/\/[^\s"'\\]+\/)?saved\/files\//g,siteBase=atHome?'https://tararbari.vercel.app/':'',siteApi=siteBase+'api/site';
 // On the own computer the online files have a full address
 const nearby=text=>siteBase?text.replace(SAVED,siteBase+'saved/files/'):text;
 const readSite=url=>fetch(url,{cache:'no-store'}).then(r=>r.ok?r.text():'null').then(t=>{const x=JSON.parse(nearby(t));return x?.sets&&x.at?x:null}).catch(()=>null);
 const siteOnline=Promise.all([readSite(siteApi),readSite('saved/site.json')]).then(all=>all.filter(Boolean).sort((a,b)=>b.at-a.at)[0]||null);
-const everyone=Promise.race([online,new Promise(r=>setTimeout(()=>r(lastLook()),2500))]);
+const everyone=Promise.race([online,new Promise(r=>{setTimeout(()=>{if(lastLook())r(lastLook())},2500);setTimeout(()=>r(null),7000)})]);
 let share={state:'',look:null},shareTimer=0;online.then(x=>{if(!share.look){share.look=x;dispatchEvent(new Event('tb-share'))}});
 const setShare=(state,look=share.look)=>{share={state,look};dispatchEvent(new Event('tb-share'))};
 // Saves the admin's choice for everybody
@@ -2704,6 +2705,31 @@ const tab={get(k){try{return sessionStorage.getItem(k)||''}catch{return ''}},set
 const store=(value,key)=>{if(db)db.transaction('site','readwrite').objectStore('site').put(value,key)};
 const keepSkin=value=>{if(visiting)return;home=value;store(value,'skin');store(Date.now(),'lookAt');shareLook()};
 function wear(name){visiting=true;try{setSkin(name)}finally{visiting=false}}
+// The admin's choice came late, or this browser keeps nothing: put it on now
+function adopt(look){
+ if(!look?.template||active||onAdminPage())return;
+ const to=look.template,how=['kids','all'].includes(look.mode)?look.mode:'normal';
+ if(!templates.some(t=>t[0]===to.split(':').at(-1))||to===home&&how===mode)return;
+ home=to;mode=how;const parts=to.split(':');
+ if(parts[0]!=='world'&&world){world=false;syncWorld()}
+ wear(parts.at(-1));if(parts[0]==='world')wear('world');
+ startVisit();
+}
+// A switch in the admin panel reaches pages that are already open: they start again with the opening and the landing page
+let lookSeen=0,lookBusy=false;
+async function watchLook(){
+ if(lookBusy||document.hidden||!booted||opening||active||onAdminPage())return;
+ lookBusy=true;const x=await readLook(lookApi);lookBusy=false;
+ if(!x||active||onAdminPage()||document.hidden||x.at<=Math.max(lookSeen,share.look?.at||0))return;
+ lookSeen=x.at;keepLook(x);
+ if(x.template!==home||(x.mode||'normal')!==mode){tab.set('tb-style','');toFront();location.reload()}
+}
+online.then(x=>{lookSeen=Math.max(lookSeen,x?.at||0)});
+setInterval(watchLook,45000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)watchLook()});addEventListener('focus',watchLook);
+// The browser put an old copy of the page back on the screen
+addEventListener('pageshow',e=>{if(e.persisted&&!active&&!onAdminPage()){toFront();location.reload()}});
+// To the landing page, without a step in the browser's history
+function toFront(){if(onAdminPage()||onFront())return;history.replaceState(null,'',location.pathname+location.search);dispatchEvent(new HashChangeEvent('hashchange',{oldURL:location.href,newURL:location.href}))}
 function wearHome(){const parts=home.split(':');wear(parts.at(-1));if(parts[0]==='world')wear('world')}
 function setMode(name){mode=mode===name?'normal':name;tab.set('tb-style','');store(mode,'mode');store(Date.now(),'lookAt');shareLook();dispatchEvent(new Event('tb-admin'))}
 // The admin looks at the website like a visitor. The address #/admin-profile brings the panel back.
@@ -2715,7 +2741,7 @@ function startVisit(){
  if(mode==='normal'){closeStyles();syncWorld()}else if(kept)chooseStyle(kept);else showStyles();
 }
 function chooseStyle(name){
- tab.set('tb-style',name);closeStyles();worldPaused=false;
+ tab.set('tb-style',name);closeStyles();worldPaused=false;toFront();
  if(name==='kids'||name==='world')wear('world');else wear(name==='normal'?home.split(':').at(-1):name);
  syncWorld();toTop();
 }
@@ -2903,10 +2929,10 @@ let world=false,worldFrame=null,worldBar=null,worldPaused=false,worldRecord='',s
 window.tararbariRecord=()=>window.structuredClone?structuredClone(shot()):shot();
 // The game calls this on devices that are too slow for 3D. A reload brings the 3D world back.
 window.tararbariLeaveWorld=()=>leaveWorld('This device is too slow for the 3D world. This is the normal website.');
-function leaveWorld(text){worldPaused=true;worldTry('');syncWorld();toTop();if(text)notice(text)}
+function leaveWorld(text){worldPaused=true;toFront();worldTry('');syncWorld();toTop();if(text)notice(text)}
 // A browser that runs out of memory closes the page and opens it again. After two such starts the normal website opens.
 // Leaving or reloading by hand does not count: then the page says goodbye first.
-const worldTry=v=>tab.set('tb-world-try',v),worldOver=()=>{if(worldFrame)worldTry('')};
+const worldTry=v=>tab.set('tb-world-try-2',v),worldOver=()=>{if(worldFrame)worldTry('')};
 addEventListener('pagehide',worldOver);document.addEventListener('visibilitychange',()=>{if(document.hidden)worldOver()});
 function notice(text){
  document.querySelector('#tbNotice')?.remove();const box=document.createElement('div'),again=document.createElement('button'),close=document.createElement('button');box.id='tbNotice';box.setAttribute('role','status');box.append(text,again,close);
@@ -2937,7 +2963,7 @@ function syncWorld(){
   const now=JSON.stringify(shot());
   if(worldFrame&&now!==worldRecord)closeWorld()
   if(!worldFrame){
-   const tries=+tab.get('tb-world-try')||0;
+   const tries=+tab.get('tb-world-try-2')||0;
    if(tries>=2){setTimeout(()=>leaveWorld('The 3D world was too heavy for this device. This is the normal website.'));return}
    worldTry(String(tries+1));const mine=setInterval(()=>{if(!worldFrame)clearInterval(mine);else if(landReady()&&!opening){clearInterval(mine);setTimeout(worldOver,8000)}},1000);
    worldRecord=now;
@@ -5124,11 +5150,22 @@ body.editTB #tbMenu{display:none!important}
 // Every visit starts on the landing page, wherever the last one ended
 if(!onAdminPage()&&!onFront()&&!(signedIn()&&!tab.get('tb-using')))history.replaceState(null,'',location.pathname+location.search);
 splash();
-const bootTimer=setTimeout(()=>{boot();opening?.play?.()},1500),startSkin=skin;
-try{let req=indexedDB.open('TararBari2:'+location.pathname,1);req.onupgradeneeded=()=>req.result.createObjectStore('site');req.onerror=()=>{boot();opening?.play?.()};req.onsuccess=()=>{db=req.result;const site=db.transaction('site').objectStore('site'),look=site.get('skin'),how=site.get('mode'),lookAt=site.get('lookAt'),get=site.get('current');get.onsuccess=async()=>{const [pub,site_]=await Promise.all([everyone,Promise.race([siteOnline,new Promise(r=>setTimeout(r,3500))])]),mine=get.result?.at||0,fresh=!!pub&&(!builtAt||(pub.at||0)>builtAt)&&(!signedIn()||!lookAt.result||(pub.at||0)>lookAt.result);
+const bootTimer=setTimeout(()=>plainStart(),7500),startSkin=skin;
+// This browser can not keep anything: the admin's choice and the saved content still come from online
+let startedPlain=false;
+async function plainStart(){
+ if(startedPlain||booted)return;startedPlain=true;
+ const [pub,site_]=await Promise.all([everyone,Promise.race([siteOnline,new Promise(r=>setTimeout(r,3500))])]);
+ if(booted)return;
+ if(site_&&site_.at>builtAt&&!undo.length){publicAt=site_.at;restore(unpackRows(site_))}
+ boot();if(pub&&(!builtAt||(pub.at||0)>builtAt))adopt(pub);startVisit();syncWorld();opening?.play?.();if(onFront())toTop();
+}
+// An answer that took too long is still used
+online.then(async pub=>{while(!booted)await new Promise(r=>setTimeout(r,100));if(pub?.at&&pub.at>builtAt&&!signedIn())adopt(pub)});
+try{let req=indexedDB.open('TararBari2:'+location.pathname,1);req.onupgradeneeded=()=>req.result.createObjectStore('site');req.onerror=()=>plainStart();req.onsuccess=()=>{db=req.result;const site=db.transaction('site').objectStore('site'),look=site.get('skin'),how=site.get('mode'),lookAt=site.get('lookAt'),get=site.get('current');get.onsuccess=async()=>{const [pub,site_]=await Promise.all([everyone,Promise.race([siteOnline,new Promise(r=>setTimeout(r,3500))])]),mine=get.result?.at||0,fresh=!!pub&&(!builtAt||(pub.at||0)>builtAt)&&(!signedIn()||!lookAt.result||(pub.at||0)>lookAt.result);
  // The newest content wins: what is online, what this browser saved, or what an Export ZIP carries
  if(!undo.length){if(site_&&site_.at>Math.max(mine,builtAt)){publicAt=site_.at;if(get.result&&signedIn())store(get.result,'older');restore(unpackRows(site_));if(!signedIn())store({...shot(),at:site_.at},'current')}else if(get.result&&(!builtAt||mine>builtAt))restore(get.result)}
- const old=builtAt&&!((lookAt.result||0)>builtAt),kept=String(fresh?pub.template||home:old?home:look.result||'').split(':');world=kept[0]==='world';if(world)kept.shift();if(kept[0]!=='world'&&templates.some(x=>x[0]===kept[0])&&skin===startSkin)skin=kept[0];home=(world?'world:':'')+skin;if(fresh)mode=['kids','all'].includes(pub.mode)?pub.mode:'normal';else if(!old)mode=how.result||mode;boot();startVisit();syncWorld();opening?.play?.();if(onFront())toTop();if(skin!==startSkin)routeDesk()};get.onerror=()=>{boot();opening?.play?.()}}}catch{boot();opening?.play?.()}
+ const old=builtAt&&!((lookAt.result||0)>builtAt),kept=String(fresh?pub.template||home:old?home:look.result||'').split(':');world=kept[0]==='world';if(world)kept.shift();if(kept[0]!=='world'&&templates.some(x=>x[0]===kept[0])&&skin===startSkin)skin=kept[0];home=(world?'world:':'')+skin;if(fresh)mode=['kids','all'].includes(pub.mode)?pub.mode:'normal';else if(!old)mode=how.result||mode;boot();startVisit();syncWorld();opening?.play?.();if(onFront())toTop();if(skin!==startSkin)routeDesk()};get.onerror=()=>plainStart()}}catch{plainStart()}
 </script></body>
 </html>
 <style>
