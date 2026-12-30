@@ -2635,7 +2635,7 @@ function AdminProfile(){
  if(!admin)return el(AdminLogin,{});
  return el('section',{className:'tbPage adminPage'},el('div',{className:'adminCard'},el('h1',null,'Admin Profile'),el('p',null,'Signed in as '+(signedIn()||'admin')),
   el('h2',null,'Website template'),el('p',null,'Click a picture to change the whole website.'),
-  el('div',{className:'templatePick'},...templates.map(([id,name])=>el('button',{key:id,type:'button','aria-pressed':(world?'world':skin)===id,onClick:()=>{if(id==='world'){setAsking(false);setTimeout(()=>setAsking(true))}else{setAsking(false);setSkin(id)}}},
+  el('div',{className:'templatePick'},...templates.map(([id,name])=>el('button',{key:id,type:'button','aria-pressed':(world?'world':skin)===id,onClick:()=>{if(id==='world'){useWorldWith(skin);setAsking(false);setTimeout(()=>setAsking(true))}else if(!world||confirm('This turns the 3D world OFF for everybody and shows "'+name+'" instead.\n\nOnly want to change the normal website that comes with the 3D world? Then press Cancel and pick it in the red box below.')){setAsking(false);setSkin(id)}}},
    el('img',{src:'assets/first-template/preview-'+id+'.jpg',alt:''}),el('span',null,name),el('small',null,(world?'world':skin)===id?'In use now':'Use this template')))),
   (world||asking)&&el('section',{className:'normalPick',ref:pair,tabIndex:-1,'aria-label':'Normal website for the 3D world'},el('h2',null,world?'Normal website for the 3D world':'One more step: pick the normal website'),
    el('p',null,'People see this website when the 3D world cannot open on their device, or when they choose to browse the normal website.'),
@@ -2669,13 +2669,15 @@ const atHome=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),lookApi=(atHom
 const readLook=(url)=>fetch(url,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(x=>x?.template?x:null).catch(()=>null);
 const lastLook=()=>{try{return JSON.parse(localStorage.getItem('tb-look'))}catch{return null}},keepLook=x=>{try{if(x)localStorage.setItem('tb-look',JSON.stringify(x))}catch{}return x};
 // No answer: what this phone saw last is a better guess than look.json
-const online=readLook(lookApi).then(async x=>x?keepLook(x):lastLook()||await readLook('look.json'));
+// One short failure of the server is no answer: it is asked again
+const FIRST_LOOK={template:'world:first',mode:'normal',at:0};
+const online=(async()=>{for(const wait of [0,700,1800]){if(wait)await new Promise(r=>setTimeout(r,wait));const x=await readLook(lookApi+(wait?'?now=1':''));if(x)return keepLook(x)}return lastLook()||await readLook('look.json')||FIRST_LOOK})();
 const SAVED=/(?:https?:\/\/[^\s"'\\]+\/)?saved\/files\//g,siteBase=atHome?'https://tararbari.vercel.app/':'',siteApi=siteBase+'api/site';
 // On the own computer the online files have a full address
 const nearby=text=>siteBase?text.replace(SAVED,siteBase+'saved/files/'):text;
 const readSite=url=>fetch(url,{cache:'no-store'}).then(r=>r.ok?r.text():'null').then(t=>{const x=JSON.parse(nearby(t));return x?.sets&&x.at?x:null}).catch(()=>null);
 const siteOnline=Promise.all([readSite(siteApi),readSite('saved/site.json')]).then(all=>all.filter(Boolean).sort((a,b)=>b.at-a.at)[0]||null);
-const everyone=Promise.race([online,new Promise(r=>{setTimeout(()=>{if(lastLook())r(lastLook())},2500);setTimeout(()=>r(null),7000)})]);
+const everyone=Promise.race([online,new Promise(r=>{setTimeout(()=>{if(lastLook())r(lastLook())},2500);setTimeout(()=>r(lastLook()||FIRST_LOOK),7000)})]);
 let share={state:'',look:null},shareTimer=0;online.then(x=>{if(!share.look){share.look=x;dispatchEvent(new Event('tb-share'))}});
 const setShare=(state,look=share.look)=>{share={state,look};dispatchEvent(new Event('tb-share'))};
 // Saves the admin's choice for everybody
