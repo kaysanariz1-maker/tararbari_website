@@ -617,7 +617,7 @@ function picture(item, shared, alt) {
 }
 // "Instagram https://..." becomes a link called Instagram.
 function splitLink(text) {
- const m = /^data:/.test(text) ? null : String(text ?? '').match(/(?:https?:\/\/|www\.|mailto:|tel:)\S+/i);
+ const m = /^data:|saved\/files\//.test(text) ? null : String(text ?? '').match(/(?:https?:\/\/|www\.|mailto:|tel:)\S+/i);
  if (!m) return null;
  const label = String(text).replace(m[0], '').replace(/[\s·|:-]+$/, '').trim();
  return {href: /^(http|mailto|tel)/i.test(m[0]) ? m[0] : 'https://' + m[0], label: label || m[0].replace(/^(https?:\/\/(www\.)?|mailto:|tel:)/i, '').replace(/\/$/, '')};
@@ -628,7 +628,7 @@ function chip(key, i, text, attrs = '') {
 }
 const media = html => '<div class="media" style="--tone:#181818">' + html + '</div>';
 const badges = (values, key) => '<span class="badges" data-arr="' + key + '">' + values.map((v, i) => '<span class="badge" data-item="' + key + ':' + i + '">' + esc(v) + '</span>').join('') + '</span>';
-const extras = (a, key = 'extras') => '<div class="tbExtra" data-arr="' + key + '">' + (a[key] || []).map((x, i) => '<div class="tbExtraItem">' + (/^data:image\//.test(x) ? '<img decoding="async" data-pic="' + key + ':' + i + '" src="' + esc(x) + '" alt="">' : chip(key, i, x)) + '</div>').join('') + '</div>';
+const extras = (a, key = 'extras') => '<div class="tbExtra" data-arr="' + key + '">' + (a[key] || []).map((x, i) => '<div class="tbExtraItem">' + (/^data:image\/|saved\/files\//.test(x) ? '<img decoding="async" data-pic="' + key + ':' + i + '" src="' + esc(x) + '" alt="">' : chip(key, i, x)) + '</div>').join('') + '</div>';
 const bind = (set, i) => ' data-set="' + set + '" data-index="' + i + '"';
 const description = (title, field, text) => '<section class="project-description"><h2 class="mono" data-glide>' + title + '</h2><p data-glide data-field="' + field + '">' + esc(text) + '</p></section>';
 const website = () => '<div data-slot="website"></div>';
@@ -686,7 +686,7 @@ function draw(ctx) {
    return '<div class="detail-heading">' + '<span class="mono" data-glide>' + projectLabel(p) + '</span><h1 data-glide data-field="0">' + esc(p[0]) + '</h1><p data-glide class="projectIntro' + (p[2] ? '' : ' tbEditOnly') + '" data-field="2">' + esc(p[2] || 'Add a short description') + '</p><div data-glide>' + badges(list(p, 'tags'), 'tags') + '</div></div>' + media(picture(p, p[1], p[0])) +
     description('OVERVIEW', 'about', overview(p)) + extras(p, 'notes') +
     '<section class="rover-features"><h2 data-glide>Project Features</h2><div data-arr="features">' + list(p, 'features').map((f, i) => {
-     if (/^data:image\//.test(f)) return '<section data-glide><img decoding="async" data-pic="features:' + i + '" src="' + esc(f) + '" alt=""></section>';
+     if (/^data:image\/|saved\/files\//.test(f)) return '<section data-glide><img decoding="async" data-pic="features:' + i + '" src="' + esc(f) + '" alt=""></section>';
      const [title, ...rest] = String(f).split(': ');
      return '<section data-glide><h3 data-item="features:' + i + '"' + (rest.length ? ' data-part="0"' : '') + '>' + esc(title) + '</h3>' + (rest.length ? '<p data-item="features:' + i + '" data-part="1">' + esc(rest.join(': ')) + '</p>' : '') + '</section>';
     }).join('') + '</div></section><div data-slot="media"></div>';
