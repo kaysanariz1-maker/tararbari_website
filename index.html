@@ -964,7 +964,9 @@ img.tbSized{object-fit:cover}
 body.editTB .fanIcon{cursor:pointer}
 #tbTools :is([data-act=change],[data-act=icon],[data-act=size],[data-act=link]){font-size:14px!important}
 #desk .tbLink input{font-size:16px}
-#desk .tbGuide{float:right;background:#e83f21!important;border-color:#e83f21!important}#desk .tbSaved{color:#9be7a4}#desk .tbSaved.bad,#desk .tbPushed.bad{color:#ffb199}#desk .tbPushed{color:#9be7a4}#desk .tbPushed a{color:inherit;text-decoration:underline}#desk .tbPushed[hidden]{display:none}
+#desk{width:auto;max-width:min(520px,94vw);padding:5px 6px;border-radius:12px;border-color:#555;font-size:14px}#desk.more{width:min(435px,94vw)}#desk button{min-height:32px;margin:2px;padding:5px 9px;border-radius:7px;vertical-align:middle}#desk .tbRow{display:block;height:0}
+#desk .tbHint.tbSaved{display:inline-block;max-width:min(150px,30vw);margin:0 4px 0 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;vertical-align:middle;font-size:12px}#desk .tbHint.tbSaved.bad{display:block;max-width:400px;margin:4px 6px;white-space:normal}#desk.more .tbHint.tbSaved{display:block;max-width:none;white-space:normal;margin:4px 6px}#desk:not(.more) .tbPushed{display:none}#desk>p{margin:4px 6px}
+#desk .tbGuide{background:#e83f21!important;border-color:#e83f21!important}#desk .tbSaved{color:#9be7a4}#desk .tbSaved.bad,#desk .tbPushed.bad{color:#ffb199}#desk .tbPushed{color:#9be7a4}#desk .tbPushed a{color:inherit;text-decoration:underline}#desk .tbPushed[hidden]{display:none}
 #desk .tbHint{display:block;margin:6px 4px;font:500 13px/1.4 Inter,Arial,sans-serif}
 body.editTB #root [data-site-control].tbAddChip{position:static;width:auto;height:auto;min-height:32px;padding:4px 10px;font:700 14px/1 Arial,sans-serif;color:#0b0b0d;background:#f7f1e6;border:1.5px dashed #0b0b0d;border-radius:8px}
 body.editTB .tbFeatureList>.tbAddChip{min-height:72px!important;margin:0}
@@ -2550,7 +2552,7 @@ let changeNo=0,storedNo=0,onlineNo=0,hereTimer=0,onlineTimer=0,sendLine=Promise.
 const nowAt=()=>Math.max(Date.now(),publicAt+1);
 let pushed=null;
 function showPushed(){const n=desk.querySelector('.tbPushed');if(!n)return;n.replaceChildren();n.hidden=!pushed;if(!pushed)return;n.classList.toggle('bad',!pushed.link);n.append(pushed.text);if(pushed.link){const a=document.createElement('a');a.href=pushed.link;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Show it \u2197';n.append(' ',a)}}
-function saySave(text,bad){saveText=text;const n=desk.querySelector('.tbSaved');if(n){n.textContent=text;n.classList.toggle('bad',!!bad)}}
+function saySave(text,bad){saveText=text;const n=desk.querySelector('.tbSaved');if(n){n.textContent=n.title=text;n.classList.toggle('bad',!!bad)}}
 function changed(){
  unsaved=true;changeNo++;pushed=null;showPushed();if(!clash)saySave('Saving\u2026');
  clearTimeout(hereTimer);hereTimer=setTimeout(()=>keepHere().catch(()=>saySave('This browser could not keep the change. Use Export ZIP file.',true)),250);
@@ -3318,6 +3320,7 @@ html.atlas .atSub{--nav-h:86px;position:relative}html.atlas .atSub main :is(h1,h
 @media(max-width:560px){.atMoreRow .atBounce{padding:8px 6px 8px 40px}.atMoreRow .tbPicture{width:62px;height:50px;border-width:3px}.atMoreRow{gap:4px}.atBounce.big .tbPicture{width:44vw}.atOpen dl{gap:14px}}
 body.editTB .atAct{position:relative;top:auto}body.editTB .atSheet{height:auto}body.editTB .atBounce{gap:16px}body.editTB .atBounce .tbPicture{margin:0;transform:none!important}
 /* while editing nothing runs away */
+body.editTB .atHead{align-items:center;flex-wrap:wrap}body.editTB .atHead>[data-site-control]{order:1;flex:none;width:48px;height:48px;margin:0 auto 0 0;padding:0;border:0;border-radius:50%;background:#e83f21;color:#fff;font:700 26px/1 Arial,sans-serif}body.editTB .atHead>p{order:2}
 body.editTB #atAwards{height:auto}body.editTB #atAwards .atStill{position:static;height:auto;min-height:100svh}body.editTB .atAwards>.atTurn{display:none}body.editTB .atArc{display:flex;gap:20px;height:auto;padding:10px 24px 30px;overflow-x:auto;cursor:auto}body.editTB .atAward{position:relative;left:auto;flex:none;margin:0;transform:none!important;visibility:visible!important}
 @media(max-width:0px){.atAct{position:relative;top:auto}.atBounce .tbPicture{transition:none;animation:none!important}.atReel>span{transition:none!important}}
 /* while editing nothing runs away */
@@ -3446,8 +3449,8 @@ function AtlasAwards(){
   const box=steps.drag.current,cards=[...box.querySelectorAll('.atAward')],w=cards[0]?.offsetWidth||300,gap=w*1.14,R=Math.max(1500,box.clientWidth*1.5),edge=box.clientWidth/2+w;
   cards.forEach((c,i)=>{const s=c.style,x=(i-pos)*gap,near=Math.max(0,1-Math.abs(i-pos)),shown=Math.abs(x)<edge;s.visibility=shown?'':'hidden';if(!shown)return;const a=x/R;
    s.transform='translate3d('+(Math.sin(a)*R).toFixed(1)+'px,'+((1-Math.cos(a))*R).toFixed(1)+'px,0) rotate('+(a*57.2958).toFixed(2)+'deg) scale('+(.86+.14*near).toFixed(3)+')';s.zIndex=near>.5?2:1})}),{at,show}=steps;
- return el('section',{id:'atAwards',className:'atLong',ref:steps.outer,style:steps.style},el('div',{className:'atStill atAwards'},el('div',{className:'atHead'},el('h2',{'data-r':'left'},'Awards and Competitions'),el('p',{'data-r':'right'},'Have a look at what we have brought back to Bangladesh')),
-  el('div',{className:'atArc','data-r':'ring',ref:steps.drag,'data-add':'Awards'},...competitionAwards.map((a,i)=>el('article',{key:i,className:'atAward'+(i===at?' on':''),'data-set':'Awards','data-index':i,'data-remove':'',onClick:()=>{if(i!==at&&!edit&&!steps.drag.current.hasAttribute('data-dragged'))show(i)}},
+ return el('section',{id:'atAwards',className:'atLong',ref:steps.outer,style:steps.style},el('div',{className:'atStill atAwards'},el('div',{className:'atHead','data-add':'Awards'},el('h2',{'data-r':'left'},'Awards and Competitions'),el('p',{'data-r':'right'},'Have a look at what we have brought back to Bangladesh')),
+  el('div',{className:'atArc','data-r':'ring',ref:steps.drag},...competitionAwards.map((a,i)=>el('article',{key:i,className:'atAward'+(i===at?' on':''),'data-set':'Awards','data-index':i,'data-remove':'',onClick:()=>{if(i!==at&&!edit&&!steps.drag.current.hasAttribute('data-dragged'))show(i)}},
    el('div',{className:'atShot'},a.photo?el('img',{src:a.photo,alt:a.name,loading:'lazy',draggable:false}):el('span',{className:'award-photo-pending','data-pic':'photo'},el('svg',{viewBox:'0 0 24 24','aria-hidden':true},el('path',{d:'M12 3l2.6 5.6 6 .7-4.500 4.100 1.200 6L12 16.400 6.700 19.400l1.200-6L3.400 9.300l6-.7z'})))),
    el('div',{className:'atWon'},el('small',null,'Rank ',el('span',{'data-field':'rank'},a.rank)),el('h3',{'data-field':'name'},a.name),el('p',{'data-field':'award'},a.award),el('time',{'data-field':'year'},a.year),el(Bl,{to:'/photography/'+i,tabIndex:i===at?0:-1,draggable:false,'data-hold':i===at?undefined:'',onClick:e=>{if(i!==at)e.preventDefault()}},'Read the story ',el('span',{'aria-hidden':true},'→')))))),
   n>1&&el('div',{className:'atTurn'},atArrow(-1,'Previous award',()=>show(at-1)),el('span',{'data-site-list':'','aria-live':'polite'},(at+1)+' / '+n),atArrow(1,'Next award',()=>show(at+1)))));
@@ -4660,20 +4663,37 @@ addEventListener('keydown',e=>{
  const k=e.key.toLowerCase(),back=k==='z'&&!e.shiftKey;
  if(back||k==='y'||k==='z'){e.preventDefault();travel(back)}
 });
+// The guide lies over the page. A new tab was blocked by some browsers
+function openGuide(){
+ document.getElementById('tbGuideBox')?.remove();
+ const box=document.createElement('div'),x=document.createElement('button'),page=document.createElement('iframe'),from=document.activeElement;
+ box.id='tbGuideBox';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Edit guide');box.setAttribute('data-lenis-prevent','');
+ // Styled here, because every template has its own style sheet
+ box.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;padding:clamp(0px,3vw,40px);background:#000b;mix-blend-mode:normal;filter:none';
+ page.style.cssText='display:block;width:100%;height:100%;border:0;border-radius:14px;background:#efdfbb;filter:none;opacity:1';
+ x.style.cssText='position:absolute;top:calc(clamp(0px,3vw,40px) + 12px);right:calc(clamp(0px,3vw,40px) + 26px);min-height:44px;padding:0 18px;border:0;border-radius:99px;background:#e83f21;color:#fff;font:600 16px/1 Inter,Arial,sans-serif;cursor:pointer';
+ x.type='button';x.textContent='\u2715 Close';page.src='assets/edit-guide.html';page.title='Edit guide';
+ const key=e=>{if(e.key==='Escape'){e.stopPropagation();shut()}},shut=()=>{box.remove();removeEventListener('keydown',key,true);from?.isConnected&&from.focus({preventScroll:true})};
+ x.onclick=shut;box.onclick=e=>{if(e.target===box)shut()};addEventListener('keydown',key,true);
+ page.onload=()=>{try{page.contentWindow.addEventListener('keydown',key)}catch{}};
+ box.append(page,x);document.body.append(box);x.focus();
+}
 function panel(){syncEdit();dispatchEvent(new Event("tb-admin"));document.body.classList.toggle('editTB',active&&edit);desk.hidden=!active;if(desk.hidden){desk.replaceChildren();upload=null;queueSiteControls();return}let top=desk.scrollTop;desk.replaceChildren();upload=null;
- element('b','TararBari  ');if(!onAdminPage())button(browsing?'Continue editing':'Stop editing',browsing?startEditing:stopEditing).className=browsing?'':'on';
- if(browsing&&!onAdminPage())element('small','Browsing like a visitor. Press Continue editing to change things again.').className='tbHint';
+ // One small row with what is needed all the time. Everything else opens with More
+ desk.classList.toggle('more',more);
+ const named=(short,long,fn)=>{const n=button(short,fn);n.title=long;n.setAttribute('aria-label',long);return n};
  {const n=element('small',saveText||'Every change saves itself.');n.className='tbHint tbSaved';n.setAttribute('role','status');const g=element('small','');g.className='tbHint tbPushed';g.setAttribute('role','status');showPushed()}
  if(clash)button('Get the newest version',takeNewest);
- button('Undo',()=>travel(true));button('Redo',()=>travel(false));
- button('Save changes',()=>{if(edit&&document.querySelector('.tbMemberWebsite form')?.saveWebsite()===false)return;let note=element('p','Saving\u2026');const tell=text=>{if(!note.isConnected)note=element('p','');note.textContent=text},hear=e=>tell(e.detail);addEventListener('tb-publish',hear);const over=()=>removeEventListener('tb-publish',hear);keepAll(over,text=>{tell(text);over()})});
- if(!onAdminPage())button('Admin Profile',()=>{location.hash='/admin-profile'});
- button('Exit editor',signOut);
- button(more?'Show less info':'Show more info',()=>{more=!more;panel()});
- if(edit)element('small','Click any text, link or photo to change it. Drag the 8 points to resize a photo. Point at anything for + and \u2212. Names of members, sponsors and news have a Link button for their website.').className='tbHint';
+ named('\u21b6','Undo',()=>travel(true));named('\u21b7','Redo',()=>travel(false));
+ named('Save','Save changes',()=>{if(edit&&document.querySelector('.tbMemberWebsite form')?.saveWebsite()===false)return;let note=element('p','Saving\u2026');const tell=text=>{if(!note.isConnected)note=element('p','');note.textContent=text},hear=e=>tell(e.detail);addEventListener('tb-publish',hear);const over=()=>removeEventListener('tb-publish',hear);keepAll(over,text=>{tell(text);over()})});
+ {const n=named('Guide','Edit guide: how everything in the edit mode works',openGuide);n.className='tbGuide'}
+ if(!onAdminPage())button(browsing?'Continue editing':'Stop editing',browsing?startEditing:stopEditing).className=browsing?'':'on';
+ {const n=named(more?'Less':'More',more?'Show less info':'Show more info',()=>{more=!more;panel()});n.setAttribute('aria-expanded',more)}
+ if(more){element('i','').className='tbRow';if(!onAdminPage())button('Admin Profile',()=>{location.hash='/admin-profile'});button('Exit editor',signOut)}
+ if(edit&&more)element('small','Click any text, link or photo to change it. Drag the 8 points to resize a photo. Point at anything for + and \u2212. Names of members, sponsors and news have a Link button for their website.').className='tbHint';
  if(edit&&linkEdit)linkField();
- if(edit)button('Cancel',()=>{if(!confirm('Take back everything you changed since you logged in or last pressed Save changes?'))return;checkpoint();restore(saved);changed();render();panel()});
- if(group==='News'&&edit){let current=dbSets.News[Number(document.querySelector('.tbNews')?.dataset.entry??idx)];if(current){let box=element('input','',element('label','Original article link'));box.type='url';box.placeholder='https://';box.value=current[4].url||'';box.onchange=()=>{idx=Number(document.querySelector('.tbNews')?.dataset.entry??idx);update(a=>a[4].url=box.value.trim())}}}if(more)button('Export ZIP file',exportSite);{const n=button('Edit guide',()=>window.open('assets/edit-guide.html','_blank','noopener'));n.className='tbGuide';n.title='How everything in the edit mode works'}if(edit&&group==='Awards'&&dbSets.Awards[idx]&&(skin==='first'||herePath()==='/photography'))rankField();
+ if(edit&&more)button('Cancel changes',()=>{if(!confirm('Take back everything you changed since you logged in or last pressed Save changes?'))return;checkpoint();restore(saved);changed();render();panel()});
+ if(group==='News'&&edit){let current=dbSets.News[Number(document.querySelector('.tbNews')?.dataset.entry??idx)];if(current){let box=element('input','',element('label','Original article link'));box.type='url';box.placeholder='https://';box.value=current[4].url||'';box.onchange=()=>{idx=Number(document.querySelector('.tbNews')?.dataset.entry??idx);update(a=>a[4].url=box.value.trim())}}}if(more)button('Export ZIP file',exportSite);if(edit&&group==='Awards'&&dbSets.Awards[idx]&&(skin==='first'||herePath()==='/photography'))rankField();
  desk.scrollTop=top;queueSiteControls()
 }
 function routeDesk(){if(onAdminPage())more=false;selectedModelVersion=0;keepNews=keepSlide=0;keepProject=-1;let path=location.hash.slice(1);if(onLoginLink()&&active){active=false;try{sessionStorage.removeItem('tb-admin')}catch{}}if(onSecretLink()){tab.set('tb-door','1');path='/admin-login';history.replaceState(null,'',location.href.split('#')[0]+'#'+path);window.dispatchEvent(new PopStateEvent('popstate'))}
