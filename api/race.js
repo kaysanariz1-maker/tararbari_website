@@ -1,6 +1,6 @@
 // The race track of the 3D world: the best twenty times, and the recorded drive of the one at the top, so that everybody can race against it.
 // GET                      { list: [{ id, tag, country, ms, vehicle }], leader: { tag, country, ms, vehicle, path } | null }
-// POST {user, tag, ...}    a new time. Each visitor has one line, the best one
+// POST {user, tag, ...}    a new time. Each name of a visitor has one line, the best one, so that friends can share a computer
 // POST {key, remove|clear} the admin takes one away, or all of them
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { get, put } from '@vercel/blob'
@@ -24,9 +24,9 @@ const isDrive = (path, ms, timings) => {
   if (!Array.isArray(timings) || timings.length !== GATES.length || !timings.every((t, i) => Number.isInteger(t) && t >= (timings[i - 1] ?? 0)) || Math.abs(timings.at(-1) - ms) > 300) return false
   let gate = 0
   for (let i = 0; i < path.length; i += 5) {
-    if (gate < GATES.length && Math.hypot(path[i] - GATES[gate][0], path[i + 2] - GATES[gate][1]) < 11) gate++
+    if (gate < GATES.length && Math.hypot(path[i] - GATES[gate][0], path[i + 2] - GATES[gate][1]) < 18) gate++
     // Falling off puts the car back at the last gate: that is one long step, more than a few are not
-    if (i && Math.hypot(path[i] - path[i - 5], path[i + 2] - path[i - 3]) > 14 && ++isDrive.far > 8) return false
+    if (i && Math.hypot(path[i] - path[i - 5], path[i + 2] - path[i - 3]) > 14 && ++isDrive.far > 30) return false
   }
   return gate === GATES.length
 }
@@ -35,7 +35,7 @@ const read = async () => {
   return saved?.stream ? JSON.parse(await new Response(saved.stream).text()) : { list: [], leader: null }
 }
 const write = (box) => put(FILE, JSON.stringify(box), { access: 'private', allowOverwrite: true, addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 60 })
-const lately = new Map()
+const lately = new Map() // two people at one internet connection may finish together: only the same browser waits
 
 export default async function handler(request, response) {
   const origin = request.headers.origin
@@ -49,7 +49,7 @@ export default async function handler(request, response) {
   try {
     if (request.method === 'GET') {
       const box = await read()
-      response.setHeader('Cache-Control', request.query.now ? 'no-store' : 'public, max-age=0, s-maxage=60')
+      response.setHeader('Cache-Control', request.query.now ? 'no-store' : 'public, max-age=0, s-maxage=15')
       return response.status(200).json(box)
     }
     if (request.method !== 'POST') return response.status(405).json({ error: 'method' })
@@ -71,12 +71,14 @@ export default async function handler(request, response) {
     if (BAD.test(tag)) return response.status(400).json({ error: 'words' })
     isDrive.far = 0
     if (!isDrive(path, ms, timings)) return response.status(400).json({ error: 'drive' })
-    const from = String(request.headers['x-forwarded-for'] || '').split(',')[0].trim(), now = Date.now()
+    const now = Date.now()
     for (const [key, at] of lately) if (now - at > 8000) lately.delete(key)
-    if (lately.has(user) || (from && lately.has(from))) return response.status(429).json({ error: 'slow' })
-    lately.set(user, now); if (from) lately.set(from, now)
+    if (lately.has(user) ) return response.status(429).json({ error: 'slow' })
+    lately.set(user, now)
 
-    const box = await read(), id = createHash('sha256').update('race|' + user).digest('hex').slice(0, 16)
+    const box = await read(), device = createHash('sha256').update('race|' + user).digest('hex').slice(0, 16), id = device + '-' + tag
+    // Lines from before: only the device, without the name
+    for (const one of [...box.list, box.leader]) if (one?.id === device) one.id += '-' + one.tag
     const mine = box.list.find((one) => one.id === id)
     if (!mine || ms < mine.ms) {
       const country = /^[a-z]{2}$/i.test(body.country) ? body.country.toLowerCase() : ''
