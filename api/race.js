@@ -1,11 +1,11 @@
-// The race track of the 3D world: the best ten times, and the recorded drive of the one at the top, so that everybody can race against it.
-// GET                      { list: [{ id, tag, country, ms }], leader: { tag, country, ms, path } | null }
+// The race track of the 3D world: the best twenty times, and the recorded drive of the one at the top, so that everybody can race against it.
+// GET                      { list: [{ id, tag, country, ms, vehicle }], leader: { tag, country, ms, vehicle, path } | null }
 // POST {user, tag, ...}    a new time. Each visitor has one line, the best one
 // POST {key, remove|clear} the admin takes one away, or all of them
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { get, put } from '@vercel/blob'
 
-const FILE = 'race.json', MOST = 10
+const FILE = 'race.json', MOST = 20
 // The same fingerprint as in index.html, look.js and site.js
 const FINGERPRINT = '2c2ac6ce0d51aa825a64e12341c280d1165bd4c6931dc0dc9b4f737b22aa6f5a'
 const HERE = /^https?:\/\// // the website may stand on another server too. There are no cookies
@@ -67,7 +67,7 @@ export default async function handler(request, response) {
     }
 
     const { user, ms, path, timings } = body, tag = String(body.tag ?? '').toUpperCase()
-    if (typeof user !== 'string' || !/^[\w-]{10,60}$/.test(user) || !/^[A-Z]{3}$/.test(tag) || !Number.isInteger(ms) || ms < 12000 || ms > 150000) return response.status(400).json({ error: 'content' })
+    if (typeof user !== 'string' || !/^[\w-]{10,60}$/.test(user) || !/^[A-Z]{3}$/.test(tag) || !Number.isInteger(ms) || ms < 8000 || ms > 150000) return response.status(400).json({ error: 'content' })
     if (BAD.test(tag)) return response.status(400).json({ error: 'words' })
     isDrive.far = 0
     if (!isDrive(path, ms, timings)) return response.status(400).json({ error: 'drive' })
@@ -80,11 +80,13 @@ export default async function handler(request, response) {
     const mine = box.list.find((one) => one.id === id)
     if (!mine || ms < mine.ms) {
       const country = /^[a-z]{2}$/i.test(body.country) ? body.country.toLowerCase() : ''
-      box.list = [...box.list.filter((one) => one.id !== id), { id, tag, country, ms }].sort((a, b) => a.ms - b.ms).slice(0, MOST)
-      if (box.list[0].id === id) box.leader = { id, tag, country, ms, path }
+      const vehicle = ['drone', 'rover', 'helicopter'].includes(body.vehicle) ? body.vehicle : 'car'
+      box.list = [...box.list.filter((one) => one.id !== id), { id, tag, country, ms, vehicle }].sort((a, b) => a.ms - b.ms).slice(0, MOST)
+      if (box.list[0].id === id) box.leader = { id, tag, country, ms, vehicle, path }
       await write(box)
     }
-    return response.status(200).json(box)
+    // The place of this drive. A slower one than before changes nothing, the record stays
+    return response.status(200).json({ ...box, place: box.list.findIndex((one) => one.id === id) + 1 })
   } catch (error) {
     console.error(error)
     response.setHeader('Cache-Control', 'no-store')

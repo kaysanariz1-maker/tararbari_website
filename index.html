@@ -2720,7 +2720,7 @@ function GameColors(){
   ...wordGroups.map(g=>el('div',{key:g[0],className:'wordRow'},el('div',null,el('strong',null,g[1]),el('small',null,g[2])),cell('day','Day',g),cell('night','Night',g))),
   note&&el('p',{role:'status'},note));
 }
-// The best ten times of the race track
+// The best twenty times of the race track
 function RaceTimes(){
  const [list,setList]=G.useState(null),[note,setNote]=G.useState(''),api=siteBase+'api/race',time=ms=>(ms/1000).toFixed(2)+' s';
  G.useEffect(()=>{fetch(api+'?now=1').then(r=>r.ok?r.json():Promise.reject()).then(x=>setList(x.list)).catch(()=>setNote('The race times could not be read.'))},[]);
@@ -2728,9 +2728,9 @@ function RaceTimes(){
   setNote('Removing\u2026');
   try{const r=await fetch(api,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:tab.get('tb-key'),...what})});if(!r.ok)throw 0;setList((await r.json()).list);setNote('Removed. The 3D world shows it within a minute.')}catch{setNote('It could not be removed. Log in again, then try once more.')}
  }
- return el('div',{className:'extraProjects whisperList'},el('h2',null,'Race times'),el('p',null,'The ten fastest drivers of the 3D race track. Everybody can race against number 1. If you remove number 1, there is no leader to race until somebody is faster than all others.'),
+ return el('div',{className:'extraProjects whisperList'},el('h2',null,'Race times'),el('p',null,'The twenty fastest drivers of the 3D race track. Everybody can race against number 1. If you remove number 1, there is no leader to race until somebody is faster than all others.'),
   list&&!list.length&&el('p',null,'No times yet.'),
-  list?.length>0&&el('ul',null,...list.map((x,i)=>el('li',{key:x.id},el('span',null,(i+1)+'. '+x.tag+' \u00b7 '+time(x.ms)),el('button',{type:'button',onClick:()=>drop({remove:x.id})},'Remove')))),
+  list?.length>0&&el('ul',null,...list.map((x,i)=>el('li',{key:x.id},el('span',null,(i+1)+'. '+x.tag+' \u00b7 '+time(x.ms)+' \u00b7 '+({drone:'Drone',rover:'Mars rover',helicopter:'Helicopter'}[x.vehicle]||'Car')),el('button',{type:'button',onClick:()=>drop({remove:x.id})},'Remove')))),
   list?.length>1&&el('button',{type:'button',onClick:()=>{if(confirm('Remove all '+list.length+' times?'))drop({clear:true})}},'Remove all'),note&&el('p',{role:'status'},note));
 }
 function AdminProfile(){
