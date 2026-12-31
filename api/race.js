@@ -87,8 +87,9 @@ export default async function handler(request, response) {
       if (box.list[0].id === id) box.leader = { id, tag, country, ms, vehicle, path }
       await write(box)
     }
-    // The place of this drive. A slower one than before changes nothing, the record stays
-    return response.status(200).json({ ...box, place: box.list.findIndex((one) => one.id === id) + 1 })
+    // The place of this drive, 0 when it is not among the best twenty. A slower one than before changes nothing: the record stays, and saved says so
+    const place = box.list.filter((one) => one.ms < ms).length + 1
+    return response.status(200).json({ ...box, place: place > MOST ? 0 : place, saved: !mine || ms <= mine.ms })
   } catch (error) {
     console.error(error)
     response.setHeader('Cache-Control', 'no-store')
