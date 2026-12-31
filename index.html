@@ -2570,10 +2570,14 @@ function changed(){
  sendSoon(2500);
 }
 function sendSoon(ms){clearTimeout(onlineTimer);onlineTimer=setTimeout(()=>{if(drag){sendSoon(1000);return}if(!clash)sendOnline().catch(()=>{})},ms)}
+// Undo and Redo also work after a refresh, as long as the website still is what they belong to
+const sameAs=()=>{const sorted=x=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x,{sets,summaries,edits}=shot();return JSON.stringify([sets,summaries,edits],(k,v)=>sorted(v))};
+function takeSteps(x){if(signedIn()&&!undo.length&&!redo.length&&x?.now&&x.now===sameAs()){undo=x.undo;redo=x.redo}}
 function keepHere(always){
  return new Promise((done,failed)=>{
   if(!db||!always&&storedNo===changeNo){done();return}
   const no=changeNo,tx=db.transaction('site','readwrite');tx.objectStore('site').put({...shot(),at:nowAt()},'current');
+  tx.objectStore('site').put({undo,redo,now:sameAs()},'steps');
   tx.oncomplete=()=>{storedNo=Math.max(storedNo,no);done()};tx.onabort=tx.onerror=()=>failed(tx.error);
  });
 }
@@ -4681,10 +4685,16 @@ function startEditing(){browsing=more=false;if(onAdminPage())location.hash=skin=
 function stopEditing(){finishText();browsing=true;more=false;linkEdit=null;dropPicture();panel();syncSiteControls()}
 function travel(back){finishText();const from=back?undo:redo,to=back?redo:undo;if(!from.length)return;to.push(shot());restore(from.pop());changed();render();panel()}
 // Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z). While typing, the browser's own undo works on the words.
+// The place of the key counts when another alphabet, such as Bangla, is switched on.
+function stepKey(e){
+ if(!(e.ctrlKey||e.metaKey)||e.altKey)return '';
+ const k=/^[a-z]$/i.test(e.key)?e.key.toLowerCase():({KeyZ:'z',KeyY:'y'})[e.code];
+ return k==='z'&&!e.shiftKey?'back':k==='y'||k==='z'?'on':'';
+}
 addEventListener('keydown',e=>{
- if(!edit||!(e.ctrlKey||e.metaKey)||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
- const k=e.key.toLowerCase(),back=k==='z'&&!e.shiftKey;
- if(back||k==='y'||k==='z'){e.preventDefault();travel(back)}
+ const step=active&&stepKey(e);
+ if(!step||e.target.closest?.('input:not([type=range],[type=file],[type=checkbox],[type=radio],[type=color]),textarea,[contenteditable]'))return;
+ e.preventDefault();travel(step==='back');
 });
 // The guide lies over the page. A new tab was blocked by some browsers
 function openGuide(){
@@ -5068,8 +5078,14 @@ function target(t){if(!edit||!t.closest('#root'))return;
  const raw=t.dataset.raw??t.closest('[data-tb-added]')?.dataset.raw;if(raw&&!raw.startsWith('data:')&&!isPicture(raw))t.textContent=raw;
  t.contentEditable='plaintext-only';t.focus();
  const range=document.createRange();range.selectNodeContents(t);getSelection().removeAllRanges();getSelection().addRange(range);
- let cancelled=false;
- function keys(e){e.stopPropagation();if(e.key===' '&&t.closest('button')){e.preventDefault();document.execCommand('insertText',false,' ')}if(e.key==='Escape'||(e.key==='Enter'&&!e.shiftKey)){e.preventDefault();cancelled=e.key==='Escape';t.blur()}}
+ let cancelled=false,longest=null;const first=t.textContent;
+ // Ctrl+Z takes back typed letters first. With none left it takes back the last change of the website.
+ t.addEventListener('input',e=>{if(!/^history/.test(e.inputType))longest=null});
+ function keys(e){e.stopPropagation();
+  const step=stepKey(e);
+  if(step==='back'){if(t.textContent===first){e.preventDefault();travel(true);return}longest??=t.textContent}
+  else if(step&&(longest===null||t.textContent===longest)){e.preventDefault();if(t.textContent===first)travel(false);return}
+  if(e.key===' '&&t.closest('button')){e.preventDefault();document.execCommand('insertText',false,' ')}if(e.key==='Escape'||(e.key==='Enter'&&!e.shiftKey)){e.preventDefault();cancelled=e.key==='Escape';t.blur()}}
  t.addEventListener('keydown',keys);
  // Space would otherwise open or close the FAQ entry being typed in.
  const space=e=>{if(e.key===' ')e.preventDefault()};if(t.closest('summary,button,a'))t.addEventListener('keyup',space);
@@ -5106,6 +5122,8 @@ function firstControls(root,plus){
 function listControls(root,plus){
  for(const box of root.querySelectorAll('[data-arr]')){
   const key=box.dataset.arr,word=words[key],record=useRecord(box);if(!record)continue;
+  // Skills and tags have their buttons on the page of the member or project, not on every row of a list
+  if((word==='skill'||word==='tag')&&box.closest('[data-remove],.roster'))continue;
   const item=dbSets[record.set][record.index];if(!item)continue;
   const count=listOf(item,key).length,has=label=>[...box.querySelectorAll('[data-site-control]')].find(b=>b.dataset.siteControl===label);
   for(const b of box.querySelectorAll('[data-site-control^="Remove '+word+'"]'))if(Number(b.dataset.siteControl.split(' ').pop())>count)b.remove();
@@ -5115,6 +5133,7 @@ function listControls(root,plus){
    plus(tile||box,label,()=>{group=record.set;idx=record.index;update(a=>setList(a,key,listOf(a,key).filter((_,j)=>j!==i)))});
    if(!tile)n.after(box.lastElementChild);
   });
+  if(word==='info'||word==='tag')continue;
   const label='Add '+word;let b=has(label);
   if(!b){plus(box,label,()=>{if(key==='gallery')askPhoto(v=>insertItem(record.set,record.index,key,listOf(dbSets[record.set][record.index],key).length,v));else insertItem(record.set,record.index,key,listOf(dbSets[record.set][record.index],key).length)});b=has(label);if(b){b.textContent='+ '+word[0].toUpperCase()+word.slice(1);b.classList.add('tbAddChip')}}
   else if(box.lastElementChild!==b)box.append(b);
@@ -5126,10 +5145,11 @@ function syncSiteControls(){
  const root=document.querySelector('#root');if(!root)return;
  if(!edit){root.querySelectorAll('[data-site-control]').forEach(n=>n.remove());return}
  function plus(host,label,fn){if(!host||[...host.children].some(n=>n.dataset.siteControl===label))return;const b=document.createElement('button');b.type='button';b.dataset.siteControl=label;b.textContent=label.startsWith('Remove')?'\u2212':'+';b.title=label;b.setAttribute('aria-label',label);b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();fn()});host.append(b)}
- if(skin==='first'||atlasOwn()){firstControls(root,plus);return}
  const path=herePath();
- listControls(root,plus);
+ // A button of the page before never stays behind
  if(root.dataset.at!==path){root.dataset.at=path;root.querySelectorAll('main>[data-site-control]').forEach(n=>n.remove())}
+ if(skin==='first'||atlasOwn()){firstControls(root,plus);return}
+ listControls(root,plus);
  for(const n of root.querySelectorAll('.tbItem'))plus(n,'Remove '+n.dataset.set,()=>{group=n.dataset.set;idx=Number(n.dataset.index);const back=group==='Awards'?'/photography':'/explore/activities';update((a,l)=>l.splice(idx,1));location.hash=back});
  const configs={'/works':['Team','.cards'],'/photography':['Awards','.awards-section>div'],'/about':['Projects','main'],'/explore/news':['News','.tbNews'],'/explore/activities':['Activities','.tbStage'],'/explore/sponsor':['Sponsors','.tbPage'],'/explore/faq':['FAQ','.tbPage']};
  const newsView=root.querySelector('.tbNews');if(path==='/explore/news'&&newsView)plus(root.querySelector('main'),'Remove current news',()=>{group='News';idx=Number(newsView.dataset.entry);update((a,list)=>{list.splice(idx,1);keepNews=0})});
@@ -5319,9 +5339,10 @@ async function plainStart(){
 }
 // An answer that took too long is still used
 online.then(async pub=>{while(!booted)await new Promise(r=>setTimeout(r,100));if(pub?.at&&pub.at>builtAt&&!signedIn())adopt(pub)});
-try{let req=indexedDB.open('TararBari2:'+location.pathname,1);req.onupgradeneeded=()=>req.result.createObjectStore('site');req.onerror=()=>plainStart();req.onsuccess=()=>{db=req.result;const site=db.transaction('site').objectStore('site'),look=site.get('skin'),how=site.get('mode'),lookAt=site.get('lookAt'),get=site.get('current');get.onsuccess=async()=>{const here=readLast(get.result),[pub,site_]=await Promise.all([everyone,Promise.race([siteOnline,new Promise(r=>setTimeout(r,3500))])]),mine=here?.at||0,fresh=!!pub&&(!builtAt||(pub.at||0)>builtAt)&&(!signedIn()||!lookAt.result||(pub.at||0)>lookAt.result);
+try{let req=indexedDB.open('TararBari2:'+location.pathname,1);req.onupgradeneeded=()=>req.result.createObjectStore('site');req.onerror=()=>plainStart();req.onsuccess=()=>{db=req.result;const site=db.transaction('site').objectStore('site'),look=site.get('skin'),how=site.get('mode'),lookAt=site.get('lookAt'),steps=site.get('steps'),get=site.get('current');get.onsuccess=async()=>{const here=readLast(get.result),[pub,site_]=await Promise.all([everyone,Promise.race([siteOnline,new Promise(r=>setTimeout(r,3500))])]),mine=here?.at||0,fresh=!!pub&&(!builtAt||(pub.at||0)>builtAt)&&(!signedIn()||!lookAt.result||(pub.at||0)>lookAt.result);
  // The newest content wins: what is online, what this browser saved, or what an Export ZIP carries
  if(!undo.length){if(site_&&site_.at>Math.max(mine,builtAt)){publicAt=site_.at;if(here&&signedIn())store(here,'older');restore(unpackRows(site_));if(!signedIn())store({...shot(),at:site_.at},'current')}else if(here&&(!builtAt||mine>builtAt)){restore(here);publicAt=site_?.at||0;hereIsNewer=mine>publicAt}}
+ takeSteps(steps.result);
  const old=builtAt&&!((lookAt.result||0)>builtAt),kept=String(fresh?pub.template||home:old?home:look.result||'').split(':');world=kept[0]==='world';if(world)kept.shift();if(kept[0]!=='world'&&templates.some(x=>x[0]===kept[0])&&skin===startSkin)skin=kept[0];home=(world?'world:':'')+skin;if(fresh)mode=['kids','all'].includes(pub.mode)?pub.mode:'normal';else if(!old)mode=how.result||mode;boot();startVisit();syncWorld();opening?.play?.();if(onFront())toTop();if(skin!==startSkin)routeDesk()};get.onerror=()=>plainStart()}}catch{plainStart()}
 </script></body>
 </html>
