@@ -964,7 +964,7 @@ img.tbSized{object-fit:cover}
 body.editTB .fanIcon{cursor:pointer}
 #tbTools :is([data-act=change],[data-act=icon],[data-act=size],[data-act=link]){font-size:14px!important}
 #desk .tbLink input{font-size:16px}
-#desk .tbGuide{float:right;background:#e83f21!important;border-color:#e83f21!important}#desk .tbSaved{color:#9be7a4}#desk .tbSaved.bad{color:#ffb199}
+#desk .tbGuide{float:right;background:#e83f21!important;border-color:#e83f21!important}#desk .tbSaved{color:#9be7a4}#desk .tbSaved.bad,#desk .tbPushed.bad{color:#ffb199}#desk .tbPushed{color:#9be7a4}#desk .tbPushed a{color:inherit;text-decoration:underline}#desk .tbPushed[hidden]{display:none}
 #desk .tbHint{display:block;margin:6px 4px;font:500 13px/1.4 Inter,Arial,sans-serif}
 body.editTB #root [data-site-control].tbAddChip{position:static;width:auto;height:auto;min-height:32px;padding:4px 10px;font:700 14px/1 Arial,sans-serif;color:#0b0b0d;background:#f7f1e6;border:1.5px dashed #0b0b0d;border-radius:8px}
 body.editTB .tbFeatureList>.tbAddChip{min-height:72px!important;margin:0}
@@ -2548,11 +2548,13 @@ function keepAll(done,failed){
 let changeNo=0,storedNo=0,onlineNo=0,hereTimer=0,onlineTimer=0,sendLine=Promise.resolve(),clash=false,saveText='';
 // A clock that runs behind must never make a new change look old
 const nowAt=()=>Math.max(Date.now(),publicAt+1);
+let pushed=null;
+function showPushed(){const n=desk.querySelector('.tbPushed');if(!n)return;n.replaceChildren();n.hidden=!pushed;if(!pushed)return;n.classList.toggle('bad',!pushed.link);n.append(pushed.text);if(pushed.link){const a=document.createElement('a');a.href=pushed.link;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Show it \u2197';n.append(' ',a)}}
 function saySave(text,bad){saveText=text;const n=desk.querySelector('.tbSaved');if(n){n.textContent=text;n.classList.toggle('bad',!!bad)}}
 function changed(){
- unsaved=true;changeNo++;if(!clash)saySave('Saving\u2026');
+ unsaved=true;changeNo++;pushed=null;showPushed();if(!clash)saySave('Saving\u2026');
  clearTimeout(hereTimer);hereTimer=setTimeout(()=>keepHere().catch(()=>saySave('This browser could not keep the change. Use Export ZIP file.',true)),250);
- sendSoon(5000);
+ sendSoon(2500);
 }
 function sendSoon(ms){clearTimeout(onlineTimer);onlineTimer=setTimeout(()=>{if(drag){sendSoon(1000);return}if(!clash)sendOnline().catch(()=>{})},ms)}
 function keepHere(always){
@@ -2638,7 +2640,8 @@ async function publish(x,key,byHand,no){
  say('Saving for everybody\u2026');
  const text=JSON.stringify({sets,summaries:x.summaries,edits:await walk(x.edits)}),packed=await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
  const answer=await send(siteApi,packed,{'x-by-hand':byHand?'1':'0',...(!byHand&&{'x-base':String(publicAt)})});publicAt=answer.at;if(changeNo===no)store({...x,at:answer.at},'current');
- say('Saved for everybody.'+(answer.github==='saved'?' It is in GitHub too.':answer.github==='failed'?' Only the copy in GitHub failed.':'')+(left.length?' Too big to share (more than 4 MB), so only in this browser: '+left.join(', ')+'.':''));
+ pushed=answer.github==='saved'?{text:'\u2713 Pushed to GitHub at '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'.',link:answer.commit}:answer.github==='failed'?{text:'GitHub did not answer. The next change brings everything there.'}:answer.github==='refused'?{text:'GitHub refused the key. Make a new one and put it in Vercel as GITHUB_TOKEN.'}:{text:'GitHub: only the copy every half hour. The key GITHUB_TOKEN is not in Vercel yet.'};if(changeNo!==no)pushed=null;showPushed();
+ say('Saved for everybody.'+(left.length?' Too big to share (more than 4 MB), so only in this browser: '+left.join(', ')+'.':''));
 }
 const rowNames=['extras','notes','website','photo','photo1','about','features','tags','id'];
 // The rows of a saved copy become lists again
@@ -2700,6 +2703,36 @@ function WhisperList(){
   list?.length>0&&el('ul',null,...list.slice().reverse().map(x=>el('li',{key:x.id},el('span',null,x.message),el('button',{type:'button',onClick:()=>drop({remove:x.id})},'Remove')))),
   list?.length>1&&el('button',{type:'button',onClick:()=>{if(confirm('Remove all '+list.length+' whispers?'))drop({clear:true})}},'Remove all'),note&&el('p',{role:'status'},note));
 }
+// Colours of the words in the 3D world, kept as edits.gameColors: {day:{roads,letters,timeline,boards},night:{\u2026}}. A missing one keeps its own look.
+const wordGroups=[['roads','Words on the roads','Team, Fun zone, Projects, Race track\u2026','#ff1018','#14b4ff'],['letters','Big letters','TARARBARI at the start, CONTACT US','#ffffff','#ffffff'],['timeline','Timeline','The years and their words','#ff8039','#ff8039'],['boards','Titles on the boards','Projects, awards, activities, news, team','#ffffff','#ffffff']];
+function GameColors(){
+ const [own,setOwn]=G.useState(()=>edits.gameColors||{}),[note,setNote]=G.useState(''),seen=G.useRef(edits.gameColors),late=G.useRef(0),fresh=G.useRef(null);
+ G.useEffect(()=>{const sync=()=>{if(edits.gameColors===seen.current)return;seen.current=edits.gameColors;setOwn(edits.gameColors||{});setNote('')};addEventListener('tb-admin',sync);return()=>{removeEventListener('tb-admin',sync);if(fresh.current)save()}},[]);
+ function save(){
+  clearTimeout(late.current);const next=fresh.current;fresh.current=null;if(!next||!active)return;
+  checkpoint();edits={...edits,gameColors:next};seen.current=next;
+  keepAll(()=>setNote('Saved. Open the 3D world again to see it.'),text=>{setNote(text);panel()});
+ }
+ // Dragging in the colour window gives many colours a second: only the one it ends on is saved
+ const pick=(time,id,value)=>{const next={day:{...own.day},night:{...own.night}};if(value)next[time][id]=value;else delete next[time][id];setOwn(next);fresh.current=next;setNote('Saving\u2026');clearTimeout(late.current);late.current=setTimeout(save,value?700:0)};
+ const cell=(time,label,[id,name,,...normal])=>{const value=own[time]?.[id],start=normal[time==='day'?0:1];return el('div',{className:'wordColor'},el('label',null,label,el('input',{type:'color',value:value||start,'aria-label':name+', '+label.toLowerCase(),onChange:e=>pick(time,id,e.target.value)})),value?el('button',{type:'button','aria-label':'Reset '+name+', '+label.toLowerCase(),onClick:()=>pick(time,id,'')},'Reset'):el('small',null,'Original'))};
+ return el('section',{className:'extraProjects gameColors'},el('h2',null,'Colours of the 3D words'),el('p',null,'Click a colour to change it. Day and night are separate. This only changes the 3D world.'),
+  ...wordGroups.map(g=>el('div',{key:g[0],className:'wordRow'},el('div',null,el('strong',null,g[1]),el('small',null,g[2])),cell('day','Day',g),cell('night','Night',g))),
+  note&&el('p',{role:'status'},note));
+}
+// The best ten times of the race track
+function RaceTimes(){
+ const [list,setList]=G.useState(null),[note,setNote]=G.useState(''),api=siteBase+'api/race',time=ms=>(ms/1000).toFixed(2)+' s';
+ G.useEffect(()=>{fetch(api+'?now=1').then(r=>r.ok?r.json():Promise.reject()).then(x=>setList(x.list)).catch(()=>setNote('The race times could not be read.'))},[]);
+ async function drop(what){
+  setNote('Removing\u2026');
+  try{const r=await fetch(api,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:tab.get('tb-key'),...what})});if(!r.ok)throw 0;setList((await r.json()).list);setNote('Removed. The 3D world shows it within a minute.')}catch{setNote('It could not be removed. Log in again, then try once more.')}
+ }
+ return el('div',{className:'extraProjects whisperList'},el('h2',null,'Race times'),el('p',null,'The ten fastest drivers of the 3D race track. Everybody can race against number 1. If you remove number 1, there is no leader to race until somebody is faster than all others.'),
+  list&&!list.length&&el('p',null,'No times yet.'),
+  list?.length>0&&el('ul',null,...list.map((x,i)=>el('li',{key:x.id},el('span',null,(i+1)+'. '+x.tag+' \u00b7 '+time(x.ms)),el('button',{type:'button',onClick:()=>drop({remove:x.id})},'Remove')))),
+  list?.length>1&&el('button',{type:'button',onClick:()=>{if(confirm('Remove all '+list.length+' times?'))drop({clear:true})}},'Remove all'),note&&el('p',{role:'status'},note));
+}
 function AdminProfile(){
  const [admin,setAdmin]=G.useState(()=>active),[,redraw]=G.useState(0),[asking,setAsking]=G.useState(false),pair=G.useRef(null);
  G.useEffect(()=>{if(asking)setTimeout(()=>{const n=pair.current;if(!n)return;const y=scrollY+n.getBoundingClientRect().top-90;$l.scrollTo?.(y,{immediate:true,force:true});scrollTo({top:y,behavior:'instant'});n.focus({preventScroll:true})},60)},[asking]);
@@ -2714,6 +2747,7 @@ function AdminProfile(){
    !world&&el('p',null,'The 3D world starts for everybody after you pick one.'),
    el('div',{className:'templatePick'},...templates.filter(([id])=>id!=='world').map(([id,name])=>el('button',{key:id,type:'button','aria-pressed':world&&skin===id,onClick:()=>{setAsking(false);useWorldWith(id)}},
     el('img',{src:'assets/first-template/preview-'+id+'.jpg',alt:''}),el('span',null,name),el('small',null,world&&skin===id?'Goes with the 3D world':'Use this one'))))),
+  el(GameColors,{}),
   el(ExtraProjects,{}),
   el(ForEveryone,{}),
   el('div',{className:'forVisitors'},el('h2',null,'For visitors'),
@@ -2721,6 +2755,7 @@ function AdminProfile(){
    el('button',{type:'button','aria-pressed':mode==='all',onClick:()=>setMode('all')},el('strong',null,'All websites available'),el('span',{className:'state'},mode==='all'?'On':'Off'),el('small',null,'Visitors can choose and switch between all 5 templates. Turns Kids mode off.'))),
   el(GameContact,{}),
   el(WhisperList,{}),
+  el(RaceTimes,{}),
   el('div',{className:'adminDo'},!world&&el('button',{type:'button',onClick:startEditing},'Edit the website'),el('button',{type:'button',onClick:useSite},'Use the website'),el('button',{type:'button',onClick:signOut},'Log out'))));
 }
 // ---- Two templates, one website: both draw the same data and use the same editor ----
@@ -2738,7 +2773,8 @@ const splashOn=true,splashVideos={studio:['assets/intro/studio-wide.mp4?v=5','as
 let mode='normal',home='atlas',visiting=false,styles=null;
 // The choice for everybody is kept online (api/look.js), so every phone and computer shows the same template.
 // look.json is used while nothing is saved there. The admin's own computer (localhost) asks the live website.
-const atHome=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),lookApi=(atHome?'https://tararbari.vercel.app/':'')+'api/look';
+// On any other server (the own computer, another host) the storage and the GitHub connection of the live website are used
+const atHome=!/\.(vercel\.app|localhost)$/.test(location.hostname),lookApi=(atHome?'https://tararbari.vercel.app/':'')+'api/look';
 const readLook=(url)=>fetch(url,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(x=>x?.template?x:null).catch(()=>null);
 const lastLook=()=>{try{return JSON.parse(localStorage.getItem('tb-look'))}catch{return null}},keepLook=x=>{try{if(x)localStorage.setItem('tb-look',JSON.stringify(x))}catch{}return x};
 // No answer: what this phone saw last is a better guess than look.json
@@ -3608,7 +3644,7 @@ function AtlasSite(){
 
 // The editor and admin page keep their look in both templates.
 function editorStyles(){
- const wanted=/#desk|site-control|tbExtra|admin(Page|Card|Error|Game|Saved)|templatePick|contenteditable|rankSelect|quickPhoto|tbHeroLogo|editTB|tbModels|tbVideos|tbPlayer|tbMemberWebsite|tbEditOnly|tbTools|tbFrame|tbSized|tbFit|extraProjects|tbHint|\.ct[A-Z]|tbContact|contact-lightfall|tb-gone|tb-added|tb-hover|tbAdded|tbAddChip|data-field|\.fan|\.slot\b|tbPillars/;
+ const wanted=/#desk|site-control|tbExtra|admin(Page|Card|Error|Game|Saved)|templatePick|contenteditable|rankSelect|quickPhoto|tbHeroLogo|editTB|tbModels|tbVideos|tbPlayer|tbMemberWebsite|tbEditOnly|tbTools|tbFrame|tbSized|tbFit|extraProjects|gameColors|tbHint|\.ct[A-Z]|tbContact|contact-lightfall|tb-gone|tb-added|tb-hover|tbAdded|tbAddChip|data-field|\.fan|\.slot\b|tbPillars/;
  const read=rules=>[...rules].map(r=>r.selectorText?wanted.test(r.selectorText)?r.cssText:'':r.media?'@media '+r.media.mediaText+'{'+read(r.cssRules)+'}':'').join('\n');
  return ownStyles.map(n=>n.sheet?read(n.sheet.cssRules):'').join('\n');
 }
@@ -4627,7 +4663,7 @@ addEventListener('keydown',e=>{
 function panel(){syncEdit();dispatchEvent(new Event("tb-admin"));document.body.classList.toggle('editTB',active&&edit);desk.hidden=!active;if(desk.hidden){desk.replaceChildren();upload=null;queueSiteControls();return}let top=desk.scrollTop;desk.replaceChildren();upload=null;
  element('b','TararBari  ');if(!onAdminPage())button(browsing?'Continue editing':'Stop editing',browsing?startEditing:stopEditing).className=browsing?'':'on';
  if(browsing&&!onAdminPage())element('small','Browsing like a visitor. Press Continue editing to change things again.').className='tbHint';
- {const n=element('small',saveText||'Every change saves itself.');n.className='tbHint tbSaved';n.setAttribute('role','status')}
+ {const n=element('small',saveText||'Every change saves itself.');n.className='tbHint tbSaved';n.setAttribute('role','status');const g=element('small','');g.className='tbHint tbPushed';g.setAttribute('role','status');showPushed()}
  if(clash)button('Get the newest version',takeNewest);
  button('Undo',()=>travel(true));button('Redo',()=>travel(false));
  button('Save changes',()=>{if(edit&&document.querySelector('.tbMemberWebsite form')?.saveWebsite()===false)return;let note=element('p','Saving\u2026');const tell=text=>{if(!note.isConnected)note=element('p','');note.textContent=text},hear=e=>tell(e.detail);addEventListener('tb-publish',hear);const over=()=>removeEventListener('tb-publish',hear);keepAll(over,text=>{tell(text);over()})});
@@ -4810,6 +4846,8 @@ function placeTools(){
 function openTools(n){
  clearTimeout(toolTimer);if(n===toolNode)return;
  closeTools();const act=toolActions(n);tools.replaceChildren();
+ // A photo can be changed. More photos only fit into a gallery, and an empty box has nothing to remove
+ if(n.matches(pictures)&&!n.closest('[data-tb-added]')){const many=/^gallery:/.test(n.closest('[data-item]')?.dataset.item||n.closest('[data-pic]')?.dataset.pic||'');act.add=null;if(!many)act.photo=null;if(!many&&(!isRecord(n)||isEmpty(n)))act.remove=null}
  if(n.matches(pictures)&&!n.closest('[data-tb-added]')){act.change=()=>askPhoto(x=>setPhoto(n,x));if(n.matches('.fanIcon')){act.icon=()=>changeRecord(n,c=>{c.image='';c.icon=fanIcons[(fanIcons.findIndex(x=>x.join()===c.icon.join())+1)%fanIcons.length]});if(isEmpty(n))delete act.remove}if(fitted(edits[sizeKey(n)]))act.size=()=>changeFixed(sizeKey(n))}
  const info=linkInfo(n);if(info)act.link=()=>{linkEdit=linkInfo(n);panel();desk.querySelector('.tbLink input')?.focus()};
  for(const [key,label,title] of [['change',isEmpty(n)?'Add photo':'Change photo','Choose a photo from your device'],['icon','Next icon','Use another drawn icon'],['size','Reset size','Show the photo as it was'],['link','Link','Change where this goes'],['restore','+ Put back','Show this again'],['add','+','Add another one here'],['photo','+ Photo','Add a photo here'],['remove','\u2212','Remove this']]){
@@ -5269,6 +5307,7 @@ try{let req=indexedDB.open('TararBari2:'+location.pathname,1);req.onupgradeneede
 #tbFrame button[data-at=c]{left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;cursor:move}
 #tbFrame button[data-at=c]::after{inset:4px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b0b0d' stroke-width='2'%3E%3Cpath d='M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3'/%3E%3C/svg%3E") center/20px no-repeat}
 /* Admin */
+.adminCard .gameColors .wordRow{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px 22px;padding:10px 0;border-top:1px solid #8883}.adminCard .gameColors .wordRow strong,.adminCard .gameColors .wordRow small{display:block}.adminCard .gameColors .wordRow small{opacity:.7;font-size:13px}.adminCard .gameColors .wordColor{display:grid;justify-items:center;gap:5px;min-width:74px}.adminCard .gameColors label{display:grid;justify-items:center;gap:4px;font-size:14px}.adminCard .gameColors input[type=color]{box-sizing:border-box;width:58px;height:40px;min-height:0;padding:3px;margin:0;border:1px solid #8886;border-radius:8px;background:none;cursor:pointer}.adminCard .gameColors .wordColor button{min-height:0;margin:0;padding:5px 12px;font-size:13px}@media(max-width:640px){.adminCard .gameColors .wordRow{grid-template-columns:1fr 1fr}.adminCard .gameColors .wordRow>div:first-child{grid-column:1/-1}}
 .extraProjects{display:grid;gap:14px}.extraProjects ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:300px;overflow:auto}
 .extraProjects li{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:14px;font:600 17px/1.2 Inter,Arial,sans-serif;letter-spacing:0;overflow-wrap:anywhere}
 .extraProjects li img{width:56px;height:44px;object-fit:cover;border-radius:8px;margin:0}

@@ -7,7 +7,7 @@ const FILE = 'look.json'
 const TEMPLATES = ['second', 'multi', 'atlas', 'first'], MODES = ['normal', 'kids', 'all']
 // The same fingerprint as in index.html. The browser sends the last step before it, never the password.
 const FINGERPRINT = '2c2ac6ce0d51aa825a64e12341c280d1165bd4c6931dc0dc9b4f737b22aa6f5a'
-const HERE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/ // the website opened on the admin's own computer
+const HERE = /^https?:\/\// // the website may stand on another server too. There are no cookies, and every change needs the admin key
 
 const isAdmin = (key) => {
   if (typeof key !== 'string' || !/^[0-9a-f]{64}$/.test(key)) return false

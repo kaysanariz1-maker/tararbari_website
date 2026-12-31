@@ -8,7 +8,7 @@ import { get, put } from '@vercel/blob'
 const FILE = 'whispers.json', MOST = 30, LONGEST = 30, PER_DAY = 60
 // The same fingerprint as in index.html, look.js and site.js
 const FINGERPRINT = '2c2ac6ce0d51aa825a64e12341c280d1165bd4c6931dc0dc9b4f737b22aa6f5a'
-const HERE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
+const HERE = /^https?:\/\// // the website may stand on another server too. There are no cookies, and every change needs the admin key
 
 const isAdmin = (key) => {
   if (typeof key !== 'string' || !/^[0-9a-f]{64}$/.test(key)) return false

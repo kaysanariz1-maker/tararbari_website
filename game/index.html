@@ -33,11 +33,11 @@
     <link rel="preload" href="./intro/sound.ktx" as="fetch" crossorigin>
     <link rel="preload" href="./palette.ktx" as="fetch" crossorigin>
     
-  <script type="module" crossorigin src="./assets/index-ByzkkWyR.js"></script>
+  <script type="module" crossorigin src="./assets/index-B_6dJ9-Q.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-BWaJ3C7D.js">
   <link rel="modulepreload" crossorigin href="./assets/three.webgpu-BFoP0fW7.js">
   <link rel="modulepreload" crossorigin href="./assets/dist-BGwsAjk8.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-A1G_FWD5.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-DxN30J_A.css">
 </head>
 <body>
 
@@ -145,6 +145,16 @@
             <button type="button" class="js-garage-out out">Go out <span class="is-keys">Enter</span></button>
         </div>
         <div class="js-vehicle-keys vehicle-keys"></div>
+
+        <!-- Nobody moved for a while -->
+        <button type="button" class="js-cant-move cant-move">Can’t move?</button>
+
+        <!-- Race track: choose who to race against -->
+        <div class="js-race-picker race-picker" role="dialog" aria-label="Choose who to race against" inert>
+            <h2>Who do you want to race?</h2>
+            <div class="js-race-choices choices"></div>
+            <div class="more"><button type="button" class="js-race-alone">Race alone</button><button type="button" class="js-race-close">Not now</button></div>
+        </div>
 
         <!-- Up and down for the drone and the helicopter -->
         <div class="fly-buttons" aria-label="Height">
@@ -788,8 +798,10 @@
                             <br /><span class="js-time value">00:00:000</span>
                         </div>
 
+                        <p class="js-race-result race-result" hidden></p>
+
                         <p class="offline-element text">
-                            Your time is saved on this device.
+                            Top 10? Write 3 letters and everybody sees your time.
                         </p>
 
                         <p class="not-top-10 text">
