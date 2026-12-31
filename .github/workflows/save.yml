@@ -1,0 +1,40 @@
+# Copies what was edited in the website into the folder "saved" of this repository.
+# It runs by itself about every half hour, and writes only when something changed.
+# By hand: Actions > Save website content > Run workflow
+name: Save website content
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: save
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: saved
+      - env:
+          SITE: https://tararbari.vercel.app
+        run: |
+          set -euo pipefail
+          new=$(mktemp)
+          curl -fsS --compressed --retry 3 "$SITE/api/site" -o "$new"
+          if [ "$(head -c 4 "$new")" = null ]; then echo "Nothing was edited yet"; exit 0; fi
+          jq -e '.sets.Team and .at' "$new" > /dev/null
+          mkdir -p saved/files
+          for file in $(grep -oE 'saved/files/[0-9a-f]{64}\.(webp|png|jpg|gif|avif|mp4|webm)' "$new" | sort -u); do
+            [ -f "$file" ] && continue
+            photo=$(mktemp)
+            curl -fsS --retry 3 "$SITE/$file" -o "$photo"
+            echo "$(basename "${file%.*}")  $photo" | sha256sum -c --quiet
+            mv "$photo" "$file"
+          done
+          cp "$new" saved/site.json
+          git add saved
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Content saved in the website"
+          git push -q

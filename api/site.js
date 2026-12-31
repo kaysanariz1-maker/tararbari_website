@@ -62,7 +62,7 @@ export default async function handler(request, response) {
   response.setHeader('Vary', 'Origin')
   if (origin && HERE.test(origin)) {
     response.setHeader('Access-Control-Allow-Origin', origin)
-    response.setHeader('Access-Control-Allow-Headers', 'content-type, x-admin-key')
+    response.setHeader('Access-Control-Allow-Headers', 'content-type, x-admin-key, x-base, x-by-hand')
     response.setHeader('Access-Control-Allow-Methods', 'GET, POST')
   }
   if (request.method === 'OPTIONS') return response.status(204).end()
@@ -79,7 +79,7 @@ export default async function handler(request, response) {
       }
       const packed = await read(RECORD)
       response.setHeader('Content-Type', 'application/json; charset=utf-8')
-      response.setHeader('Cache-Control', request.query.now ? 'no-store' : 'public, max-age=0, s-maxage=20')
+      response.setHeader('Cache-Control', request.query.now ? 'no-store' : 'public, max-age=0, s-maxage=60')
       if (!packed) return response.status(200).send('null')
       response.setHeader('Content-Encoding', 'gzip')
       return response.status(200).send(packed)
@@ -98,10 +98,16 @@ export default async function handler(request, response) {
       let site
       try { site = JSON.parse(gunzipSync(body, { maxOutputLength: LIMIT }).toString()) } catch { return response.status(400).json({ error: 'content' }) }
       if (!good(site)) return response.status(400).json({ error: 'content' })
+      // A page that was opened before somebody else saved must not wipe out the newer content
+      const base = request.headers['x-base']
+      if (base !== undefined) {
+        const now = await read(RECORD), newest = now ? JSON.parse(gunzipSync(now).toString()).at || 0 : 0
+        if (newest > Number(base)) return response.status(409).json({ error: 'newer', at: newest })
+      }
       const at = Date.now(), text = JSON.stringify({ sets: site.sets, summaries: site.summaries, edits: site.edits, at })
       await put(RECORD, gzipSync(text), { access: 'private', allowOverwrite: true, addRandomSuffix: false, contentType: 'application/gzip', cacheControlMaxAge: 60 })
       let github = 'off'
-      try { github = await toGitHub(text) } catch (error) { console.error(error); github = 'failed' }
+      if (request.headers['x-by-hand'] === '1') try { github = await toGitHub(text) } catch (error) { console.error(error); github = 'failed' }
       return response.status(200).json({ at, github })
     }
     return response.status(405).json({ error: 'method' })

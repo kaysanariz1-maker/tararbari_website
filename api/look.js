@@ -30,7 +30,7 @@ export default async function handler(request, response) {
       const saved = await get(FILE, { access: 'private', useCache: false })
       const look = saved?.stream ? JSON.parse(await new Response(saved.stream).text()) : null
       // An empty answer is never kept: the next visitor asks again
-      response.setHeader('Cache-Control', request.query.now || !look ? 'no-store' : 'public, max-age=0, s-maxage=30')
+      response.setHeader('Cache-Control', request.query.now || !look ? 'no-store' : 'public, max-age=0, s-maxage=60')
       return response.status(200).json(look)
     }
     if (request.method === 'POST') {
