@@ -5213,7 +5213,9 @@ document.addEventListener('paste',e=>{if(edit&&e.clipboardData.files.length&&upl
 // exporting an export never matches a script tag inside the application code.
 const originalHTML=(()=>{
  const page=document.documentElement.cloneNode(true);
- page.querySelector('#desk')?.remove();
+ // What was switched on for this computer, such as the lighter graphics, stays out
+ page.removeAttribute('class');
+ page.querySelectorAll('#desk,#tbTools,#tbFrame').forEach(n=>n.remove());
  page.querySelector('head #tbSaved')?.remove();
  return '<!doctype html>'+page.outerHTML;
 })();
